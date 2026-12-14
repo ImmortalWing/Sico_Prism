@@ -7,14 +7,14 @@
   CreateWindowExW and never calls ShowWindow, and does not copy the guest title
   onto the OS title bar (the title is a text node inside the client area), so
   the window exists but stays invisible with an empty title. This tool finds the
-  window by owning PID (-Pid) or by title (-Title/-WindowTitleExact), calls
+  window by owning PID (-ProcessId) or by title (-Title/-WindowTitleExact), calls
   ShowWindow(SW_SHOW), posts WM_PAINT so the shell paints the already-presented
   DIB, waits for the paint, then copies the client-area pixels to a PNG.
 
   The captured pixels are what the real Direct2D renderer painted into the
   window's client area; the tool does not render anything itself.
 
-.PARAMETER Pid
+.PARAMETER ProcessId
   Owning process id (sico-runner.exe). When set, the largest top-level window
   owned by the process is chosen and -Title/-WindowTitleExact are ignored.
 
@@ -31,7 +31,7 @@
   Paint settle time before the screen copy. Defaults to 900.
 
 .EXAMPLE
-  .\tools\show-capture.ps1 -Pid 212084 -Out reference\galaxy\galaxy-default.png
+  .\tools\show-capture.ps1 -ProcessId 212084 -Out reference\gallery\gallery-default.png
 
 .NOTES
   Evidence level: runtime-verified real-window screenshot. The window is the
@@ -46,10 +46,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Drawing
 
 if (-not $Out) { throw "Out is required" }
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Out) | Out-Null
+$outParent = Split-Path -Parent $Out
+if (-not [string]::IsNullOrWhiteSpace($outParent)) {
+    New-Item -ItemType Directory -Force -Path $outParent | Out-Null
+}
 
 $sig = @'
 using System;
@@ -173,7 +179,7 @@ if (-not $ok) {
     throw "PrintWindow failed for handle $($w.H.ToInt64())"
 }
 try {
-    $savePath = Join-Path (Split-Path -Parent $Out) (Split-Path -Leaf $Out)
+    $savePath = [System.IO.Path]::GetFullPath($Out)
     $bmp.Save($savePath, [System.Drawing.Imaging.ImageFormat]::Png)
     Write-Output ("saved {0} {1}x{2} (PrintWindow)" -f $Out, $cw, $ch)
 } finally {

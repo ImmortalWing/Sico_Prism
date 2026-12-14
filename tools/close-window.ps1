@@ -1,16 +1,18 @@
 <#
 .SYNOPSIS
-  Send WM_CLOSE to a top-level window whose title matches (Sico Prism tooling).
+  Send WM_CLOSE to a Sico Prism top-level window by PID or title.
 
 .DESCRIPTION
-  Enumerates visible top-level windows, finds one whose title matches -Title
-  (substring) or -WindowTitleExact (exact), and posts WM_CLOSE to it. The Sico
-  ui@1 event loop turns WM_CLOSE into the pinned `ui_event.closed` case, so the
-  guest finishes with a typed result and exit code 0. Used to end a real-window
-  evidence capture deterministically instead of waiting for fuel exhaustion.
+  Finds a top-level window by owning PID (-ProcessId, recommended because Sico's
+  D2D renderer leaves OS window titles empty) or by visible title (-Title /
+  -WindowTitleExact), and posts WM_CLOSE to it. The Sico ui@1 event loop turns
+  WM_CLOSE into `ui_event.closed`, letting the guest exit cleanly with code 0.
+
+.PARAMETER ProcessId
+  Owning process id (sico-runner.exe). Skips the system "Default IME" window.
 
 .EXAMPLE
-  .\tools\close-window.ps1 -Title "Sico Prism Galaxy"
+  .\tools\close-window.ps1 -ProcessId 212084
 #>
 param(
     [int]$ProcessId = 0,
@@ -19,6 +21,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $sig = @'
 using System;

@@ -1,11 +1,11 @@
 # Sico Prism 智能体完成要求与验收
 
-本文件是 Sico Prism 执行智能体的完成合同。开始实施前阅读：
+本文件是 Sico Prism 执行智能体的完成合同。开始实施前阅读（默认与主仓库 `../sico` 并列放置）：
 
-1. `D:/SorftWare/Sico Prism/DESIGN.md`：设计与首版验收真源。
-2. `D:/SorftWare/Sico Prism/STEPS.md`：任务顺序、文件位置、命令和预期结果。
-3. `D:/SorftWare/sico/AGENTS.md`：主仓库通用约束。
-4. `D:/SorftWare/sico/.agents/skills/sico-m24-win32-ui/SKILL.md`：原生 UI 平台约束。
+1. `./DESIGN.md`：设计与首版验收真源。
+2. `./STEPS.md`：主干任务顺序、文件位置、命令和预期结果。
+3. `../sico/AGENTS.md`：主仓库通用约束。
+4. `../sico/.agents/skills/sico-m24-win32-ui/SKILL.md`：原生 UI 平台约束。
 5. 涉及主仓库编号、状态或计划时，阅读并遵循 `sico-step-governance`。
 
 ## 1. 完成目标
@@ -16,7 +16,7 @@
 
 ## 2. 执行要求
 
-- 按 `STEPS.md` 的 Task 1–8 顺序推进；每个任务先达到自己的完成标准，再进入下一任务。
+- 按 `STEPS.md` 的主干任务顺序推进；每个任务先达到自己的完成标准，再进入下一任务。
 - 修改主仓库前运行 `git status --short`，保留既有修改与未跟踪文件。
 - 生产代码修改前完成相应 ADR/RFC 受理和 STEP 取号；不得自行预占编号。
 - 新行为先写可失败的测试，确认失败原因对应缺失能力，再写最小实现。
@@ -52,7 +52,7 @@
 
 ### 4.2 参考帧
 
-在 `D:/SorftWare/Sico Prism/reference/converter/` 交付并审核：
+在 `./reference/converter/` 交付并审核：
 
 - `empty.png`
 - `ready.png`
@@ -80,7 +80,7 @@
 
 ## 5. 验收命令与通过标准
 
-以下命令从 `D:\SorftWare\sico` 执行。每项都要记录实际结果，不能用先前日志代替本次执行。
+以下命令从主仓库 `../sico` 根目录执行。每项都要记录实际结果，不能用先前日志代替本次执行。
 
 ### 5.1 渲染器测试
 

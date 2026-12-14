@@ -1,82 +1,70 @@
 # Sico Prism
 
-**Sico Prism**（简称 **Prism**）是 Sico 原生桌面 UI 的视觉语言与组件设计体系，以及
-配套的**可运行演示与证据仓库**。产品隐喻：结构化代码进入，层次分明的原生界面呈出。
+**Sico Prism**（简称 **Prism**）是 Sico 原生桌面 UI 的视觉语言、组件设计体系以及配套的参考应用与视觉证据仓库。
 标语：**Code in. Interface out.**（让代码，清晰成面。）
 
-本仓库与主仓库 `D:\SorftWare\sico` 是**独立仓库**。`sico` 提供语言、编译器
-（`sico.exe`）、runner（`sico-runner.exe`）与 Direct2D 渲染器；Prism 只在其上
-**构建演示、产参考帧与写文档**，不改动 `sico` 的任何源码或产物。
+## 与主仓库 `sico` 的联动关系
 
-- 设计真源：[`DESIGN.md`](./DESIGN.md)（令牌、布局、状态、验收）
-- 任务顺序与命令：[`STEPS.md`](./STEPS.md)
-- 完成合同与硬约束：[`AGENTS.md`](./AGENTS.md)
+本仓库（`Sico_Prism`）与主仓库（`sico`）默认并列放置在同一父目录下（`../sico`）：
+
+- **`sico`（M24）** 负责语言、编译器（`sico.exe`）、runner（`sico-runner.exe`）、`sico:script/ui@1` 能力面与 Direct2D/Win32 渲染器（`crates/sico-ui-renderer-d2d`，已采用 `prism-v1` 冻结令牌集）。
+- **`Sico_Prism`（M26/外部应用轨）** 负责视觉设计真源（[`DESIGN.md`](./DESIGN.md)）、主干任务清单（[`STEPS.md`](./STEPS.md)）、参考应用（`apps/converter/`、`apps/gallery/`）、窗口抓帧工具与视觉参考帧（`reference/`）。
+- 主仓库的 `tools/verify.ps1` 与 `g6_converter_pilot` 通过环境变量 `SICO_PRISM_APP_DIR`（默认自动解析 `../Sico_Prism/apps/converter`）直接加载本仓库的 `apps/converter/`。
+
+核心文档入口：
+
+- 设计真源：[`DESIGN.md`](./DESIGN.md)
+- 主干任务：[`STEPS.md`](./STEPS.md)
+- 完成合同与验收标准：[`AGENTS.md`](./AGENTS.md)
+- 主仓库架构与踩坑汇总：[`../sico/docs/ARCHITECTURE-AND-PITFALLS.md`](../sico/docs/ARCHITECTURE-AND-PITFALLS.md)
 
 ## 目录结构
 
-```
-Sico Prism/
+```text
+Sico_Prism/
 ├── apps/
-│   ├── galaxy/        # 星系演示（本仓库自带，见下）
-│   └── converter/     # GUI 格式转换器参考应用（由另一执行流负责）
-├── reference/
-│   └── galaxy/        # 星系参考帧 PNG + README（真实窗口截图证据）
+│   ├── converter/         # PRJ-0001：GUI 格式转换器（Prism 参考应用）
+│   └── gallery/           # UI Gallery：覆盖 ui@1 全部 13 函数的控件集合演示
+├── reference/             # 真实渲染参考帧 PNG + 审计说明（待产 converter/gallery）
 ├── tools/
-│   ├── gen_galaxy.js  # 生成 apps/galaxy/galaxy.sico（含 --selfcheck）
-│   ├── show-capture.ps1 # 显示并抓取 runner 窗口 client 区（PrintWindow）
-│   ├── close-window.ps1 # 向 runner 窗口发 WM_CLOSE
-│   └── capture-window.ps1 # 旧版 CopyFromScreen 抓帧（保留作参考）
-├── DESIGN.md / STEPS.md / AGENTS.md
-└── .gitignore
+│   ├── run-app.ps1        # 一键构建并运行 gallery / converter 应用
+│   ├── export-baseline.ps1 # 跨进程校验 frame_digest 并导出 baseline PNG
+│   ├── check-contrast.ps1 # 自动复核 DESIGN.md §3.2 全部 WCAG 对比度基线
+│   ├── show-capture.ps1   # 按 PID 显示隐藏窗口并用 PrintWindow 抓 client 区
+│   └── close-window.ps1   # 按 PID 发送 WM_CLOSE，让 runner 干净退出
+├── DESIGN.md
+├── STEPS.md
+└── AGENTS.md
 ```
 
-## 运行 galaxy 演示
+## 快速命令
 
-依赖（**只读**使用）：`D:\SorftWare\sico\target\release\sico.exe`（构建）、
-`D:\SorftWare\sico\runner\sico-runner\target\debug\sico-runner.exe`（运行）。
+在 `Sico_Prism` 根目录执行（假设 `../sico` 已构建 `sico.exe` 与 `sico-runner.exe`）：
 
 ```powershell
-# 1. 构建（script-v0 档案）
-Remove-Item "D:\SorftWare\Sico Prism\apps\galaxy\galaxy.wasm" -ErrorAction SilentlyContinue
-& D:\SorftWare\sico\target\release\sico.exe build --profile script-v0 `
-  -o "D:\SorftWare\Sico Prism\apps\galaxy\galaxy.wasm" `
-  "D:\SorftWare\Sico Prism\apps\galaxy\galaxy.sico"
+# 一键构建并运行 UI Gallery 控件集合演示（也可传 -App converter 或 -BuildOnly）
+.\tools\run-app.ps1 -App gallery
 
-# 2. 真实窗口 + seed 7
-& D:\SorftWare\sico\runner\sico-runner\target\debug\sico-runner.exe `
-  --json --grant-ui --fuel 8000000000 `
-  "D:\SorftWare\Sico Prism\apps\galaxy\galaxy.wasm"
+# 另开终端抓帧并关闭
+.\tools\show-capture.ps1 -ProcessId <runner_pid> -Out .\reference\gallery\gallery-default.png
+.\tools\close-window.ps1 -ProcessId <runner_pid>
 
-# seed 42：在 -- 后加 -- alt；无窗口自检：-- headless
+# 一键导出 prism-v1 基线参考帧（含双进程 SHA-256 确定性比对）
+.\tools\export-baseline.ps1
+
+# 自动复核 DESIGN.md 全部 WCAG 对比度基线
+.\tools\check-contrast.ps1
 ```
 
-星系位图由 `tools/gen_galaxy.js` 生成源码（`apps/galaxy/galaxy.sico`）：
-32 亮度级 × 3 色相 + 2 星点的调色板（98 项）、连续有理核球、二次旋臂剖面、
-4×4 Bayer 有序抖动、稀疏星场、修正过的八分 atan2。全部为 v0 整数算术
-（无浮点/三角/位运算符，走 `I64.checked_*`/`bit_*` 内建）。
-
-## 生成参考帧
+在 `../sico` 目录执行联动验收：
 
 ```powershell
-# 显示并抓取 client 区（只改变窗口可见性 + PrintWindow 复制，不渲染）
-powershell -NoProfile -ExecutionPolicy Bypass -File `
-  "D:\SorftWare\Sico Prism\tools\show-capture.ps1" `
-  -ProcessId <runner_pid> -Out "D:\SorftWare\Sico Prism\reference\galaxy\galaxy-default.png"
-
-# 关闭窗口，runner 干净退出
-powershell -NoProfile -ExecutionPolicy Bypass -File `
-  "D:\SorftWare\Sico Prism\tools\close-window.ps1" -ProcessId <runner_pid>
+.\tools\verify.ps1 -Scope ui
 ```
 
-参考帧（`reference/galaxy/`）是 **880×560** 的 client 区截图，其中 480×300 为星系
-canvas。每张帧的生成命令、SHA-256、证据等级（`runtime-verified real-window
-screenshot`）、像素级自检指标与目视结论记录在 `reference/galaxy/README.md`。
+## 关键踩坑记录
 
-## 演示与证据的关系
-
-- **运行演示**：真实 runner 以 `--grant-ui` 创建真实 OS 窗口，`sico.ui.draw_image`
-  渲染程序生成的位图。窗口默认不可见且 OS 标题为空（渲染器不调 `ShowWindow`），
-  截图由 `tools/show-capture.ps1` 完成。
-- **证据分级**：`reference/` 下的 PNG 均为**真实窗口截图**（`runtime-verified
-  real-window screenshot`），不是静态设计稿或孤立渲染器帧。`internal-fixture` 与
-  `clean-room-consumer` 的自动化证据由 `apps/converter` 与主仓库按合同另行提供。
+1. **窗口默认隐藏且无 OS 标题**：`sico-ui-renderer-d2d` 只 `CreateWindowExW` 不调 `ShowWindow`，标题画在 client 区内。抓帧/关闭必须按 `-ProcessId` 定位并跳过 `"Default IME"`，且必须用 `PrintWindow(PW_CLIENTONLY | PW_RENDERFULLCONTENT)`（旧版 `CopyFromScreen` 已废弃）。
+2. **`gallery` 不是 `galaxy`**：演示应用目标是覆盖 `ui@1` 全部控件的 UI Gallery，早期误生成的螺旋星系脚本与产物已清理。
+3. **跨仓库目录名统一**：仓库目录统一为 `Sico_Prism`（下划线），文档与脚本禁止硬编码个人机器盘符（如 `D:\SorftWare\...`）。
+4. **渲染器与合同现状**：`prism-v1` 令牌（`STEP-0716`）和图片等比缩放圆角预览（`STEP-0717`）已在主仓库落地；按钮主/次显式角色、键盘焦点、禁用状态、下拉框文本渲染与 `select` 事件派发仍待按合同补齐。
