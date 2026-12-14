@@ -47,7 +47,7 @@
 | `D:/SorftWare/sico/runner/sico-runner/src/ui.rs` | 生产 UI provider 与类型化错误折叠 |
 | `D:/SorftWare/sico/runner/sico-runner/tests/ui_source.rs` | 真实源码、真实后端和真实窗口证据 |
 | `D:/SorftWare/sico/runner/sico-runner/tests/g6_converter_pilot.rs` | 格式转换器端到端证据 |
-| `D:/SorftWare/sico/案例项目/gui-converter/converter.sico` | Prism 首个 clean-room consumer 参考应用 |
+| `D:/SorftWare/Sico Prism/apps/converter/converter.sico` | Prism 首个 clean-room consumer 参考应用 |
 
 ---
 
@@ -457,7 +457,7 @@ Set-Location D:\SorftWare\sico
 ### Task 6: 制作格式转换器的八类参考界面
 
 **Files:**
-- Modify: `D:/SorftWare/sico/案例项目/gui-converter/converter.sico`
+- Modify: `D:/SorftWare/Sico Prism/apps/converter/converter.sico`
 - Modify: `D:/SorftWare/sico/runner/sico-runner/tests/g6_converter_pilot.rs`
 - Create: `D:/SorftWare/Sico Prism/reference/converter/empty.png`
 - Create: `D:/SorftWare/Sico Prism/reference/converter/ready.png`

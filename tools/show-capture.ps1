@@ -1,0 +1,181 @@
+<#
+.SYNOPSIS
+  Show a created-but-hidden Sico window and capture its client area to a PNG.
+
+.DESCRIPTION
+  The Sico sico:script/ui@1 D2D renderer creates its OS window with
+  CreateWindowExW and never calls ShowWindow, and does not copy the guest title
+  onto the OS title bar (the title is a text node inside the client area), so
+  the window exists but stays invisible with an empty title. This tool finds the
+  window by owning PID (-Pid) or by title (-Title/-WindowTitleExact), calls
+  ShowWindow(SW_SHOW), posts WM_PAINT so the shell paints the already-presented
+  DIB, waits for the paint, then copies the client-area pixels to a PNG.
+
+  The captured pixels are what the real Direct2D renderer painted into the
+  window's client area; the tool does not render anything itself.
+
+.PARAMETER Pid
+  Owning process id (sico-runner.exe). When set, the largest top-level window
+  owned by the process is chosen and -Title/-WindowTitleExact are ignored.
+
+.PARAMETER Title
+  Case-insensitive substring match against the window title.
+
+.PARAMETER WindowTitleExact
+  Exact window title match (takes precedence over -Title).
+
+.PARAMETER Out
+  Destination PNG path (parent directories are created).
+
+.PARAMETER DelayMs
+  Paint settle time before the screen copy. Defaults to 900.
+
+.EXAMPLE
+  .\tools\show-capture.ps1 -Pid 212084 -Out reference\galaxy\galaxy-default.png
+
+.NOTES
+  Evidence level: runtime-verified real-window screenshot. The window is the
+  runner's own OS window; only its visibility is changed by this tool.
+#>
+param(
+    [int]$ProcessId = 0,
+    [string]$Title = "Sico Prism",
+    [string]$WindowTitleExact = "",
+    [string]$Out = "",
+    [int]$DelayMs = 900
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+
+if (-not $Out) { throw "Out is required" }
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Out) | Out-Null
+
+$sig = @'
+using System;
+using System.Text;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class Win32Show {
+  public delegate bool EnumProc(IntPtr h, IntPtr d);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr d);
+  [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+
+  public class Found { public IntPtr H; public string Title; public RECT Client; public POINT Origin; public long Area; }
+
+  public static List<Found> Find(string exact, string sub) {
+    var list = new List<Found>();
+    EnumWindows((h, d) => {
+      int len = GetWindowTextLength(h);
+      var sb = new StringBuilder(len + 1);
+      if (len > 0) GetWindowText(h, sb, sb.Capacity);
+      string t = sb.ToString();
+      bool match = false;
+      if (!String.IsNullOrEmpty(exact)) { match = String.Equals(t, exact, StringComparison.Ordinal); }
+      else if (!String.IsNullOrEmpty(sub)) { match = t.IndexOf(sub, StringComparison.OrdinalIgnoreCase) >= 0; }
+      if (!match) return true;
+      var f = new Found(); f.H = h; f.Title = t;
+      GetClientRect(h, out f.Client);
+      f.Origin = new POINT { X = f.Client.Left, Y = f.Client.Top };
+      ClientToScreen(h, ref f.Origin);
+      f.Area = (long)(f.Client.Right - f.Client.Left) * (f.Client.Bottom - f.Client.Top);
+      list.Add(f);
+      return true;
+    }, IntPtr.Zero);
+    return list;
+  }
+
+  public static List<Found> FindByPid(uint target) {
+    var list = new List<Found>();
+    EnumWindows((h, d) => {
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      if (pid != target) return true;
+      int len = GetWindowTextLength(h);
+      var sb = new StringBuilder(len + 1);
+      if (len > 0) GetWindowText(h, sb, sb.Capacity);
+      string t = sb.ToString();
+      // Skip the system "Default IME" helper window.
+      if (String.Equals(t, "Default IME", StringComparison.OrdinalIgnoreCase)) return true;
+      var f = new Found(); f.H = h; f.Title = t;
+      GetClientRect(h, out f.Client);
+      f.Origin = new POINT { X = f.Client.Left, Y = f.Client.Top };
+      ClientToScreen(h, ref f.Origin);
+      f.Area = (long)(f.Client.Right - f.Client.Left) * (f.Client.Bottom - f.Client.Top);
+      if (f.Area > 0) list.Add(f);
+      return true;
+    }, IntPtr.Zero);
+    // Largest client area wins (the Sico window, not any helper).
+    list.Sort((a, b) => b.Area.CompareTo(a.Area));
+    return list;
+  }
+
+  public static void ShowAndPaint(IntPtr h) {
+    ShowWindow(h, 5); // SW_SHOW
+    SetForegroundWindow(h);
+    SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040); // HWND_TOPMOST, NOMOVE|NOSIZE|SHOWWINDOW
+    BringWindowToTop(h);
+    PostMessage(h, 0x000F, IntPtr.Zero, IntPtr.Zero); // WM_PAINT
+  }
+
+  public static bool Print(IntPtr h, IntPtr hdc) {
+    // PW_CLIENTONLY (0x00000001) | PW_RENDERFULLCONTENT (0x00000002) = 3
+    // so the capture is exactly the window's client area (the D2D frame),
+    // excluding the OS title bar.
+    return PrintWindow(h, hdc, 3);
+  }
+}
+'@
+Add-Type -TypeDefinition $sig
+
+$matches = if ($ProcessId -gt 0) { [Win32Show]::FindByPid([uint32]$ProcessId) } else { [Win32Show]::Find($WindowTitleExact, $Title) }
+if ($matches.Count -eq 0) {
+    $desc = if ($ProcessId -gt 0) { "PID $ProcessId" } else { "title matching '$Title' (exact='$WindowTitleExact')" }
+    throw "No top-level window found for $desc"
+}
+Write-Verbose "Matched $($matches.Count) window(s); using the largest:"
+$matches | ForEach-Object { Write-Verbose ("  handle={0}  area={1}  '{2}'" -f $_.H.ToInt64(), $_.Area, $_.Title) }
+
+$w = $matches[0]
+[Win32Show]::ShowAndPaint($w.H)
+[System.Threading.Thread]::Sleep($DelayMs)
+
+$cw = $w.Client.Right - $w.Client.Left
+$ch = $w.Client.Bottom - $w.Client.Top
+if ($cw -le 0 -or $ch -le 0) { throw "Client rect is empty for window handle $($w.H.ToInt64())" }
+
+$bmp = New-Object System.Drawing.Bitmap($cw, $ch)
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$ok = $false
+try {
+    $hdc = $g.GetHdc()
+    try {
+        $ok = [Win32Show]::Print($w.H, $hdc)
+    } finally {
+        $g.ReleaseHdc($hdc)
+    }
+} finally {
+    $g.Dispose()
+}
+if (-not $ok) {
+    $bmp.Dispose()
+    throw "PrintWindow failed for handle $($w.H.ToInt64())"
+}
+try {
+    $savePath = Join-Path (Split-Path -Parent $Out) (Split-Path -Leaf $Out)
+    $bmp.Save($savePath, [System.Drawing.Imaging.ImageFormat]::Png)
+    Write-Output ("saved {0} {1}x{2} (PrintWindow)" -f $Out, $cw, $ch)
+} finally {
+    $bmp.Dispose()
+}
