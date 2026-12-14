@@ -23,9 +23,9 @@
 
 ---
 
-### Step 2: 补齐组件显式角色、键盘焦点、禁用状态与下拉框能力
+### Step 2: 衔接 `../sico` M28 基座能力（交互、动效与扩展控件）
 
-**前提：** 修改 `../sico/wit/script-ui-v1/ui.wit` 与生产代码前，按 `sico-step-governance` 完成 RFC/ADR 合同受理与 STEP 取号。
+**分工与前提：** 底层非忙等事件等待、交互窗口显示、可开关呈现层动效（120ms–180ms 缓出）、组件显式主/次角色、键盘焦点、禁用状态、下拉框弹出 `select` 与新增基础控件（`text_input`/`checkbox`/`toggle`/`slider`/`card`/`scroll`/`tabs`）统一在主仓库 [`../sico/docs/plans/M28-native-ui-interaction-motion-controls.md`](../sico/docs/plans/M28-native-ui-interaction-motion-controls.md) 按 RFC/ADR 合同落地；本仓库只负责设计参数（`DESIGN.md`）与上层应用集成验证。
 
 **目标文件：**
 - `../sico/wit/script-ui-v1/ui.wit`

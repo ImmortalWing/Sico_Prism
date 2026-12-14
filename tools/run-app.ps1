@@ -8,14 +8,21 @@
 .PARAMETER BuildOnly
   Only compile the .sico source to .wasm without launching sico-runner.
 
+.PARAMETER NoShow
+  Do not automatically show the hidden Win32 window after launch (useful for headless scripts).
+
+.PARAMETER Mode
+  Optional initial view argument passed to the app after '--' (e.g. gallery: palette, states, spectrum, complete).
+
 .PARAMETER Fuel
-  Fuel budget passed to sico-runner. Defaults to 8000000000 (~100s interactive window).
+  Fuel budget passed to sico-runner. Defaults to 100000000000 (100B, sufficient for interactive inspection).
 
 .PARAMETER SicoRoot
   Path to the sibling sico repository. Defaults to ../sico.
 
 .EXAMPLE
   .\tools\run-app.ps1 -App gallery
+  .\tools\run-app.ps1 -App gallery -Mode palette
   .\tools\run-app.ps1 -App converter -BuildOnly
 #>
 [CmdletBinding()]
@@ -26,7 +33,11 @@ param(
 
     [switch]$BuildOnly,
 
-    [long]$Fuel = 8000000000,
+    [switch]$NoShow,
+
+    [string]$Mode = '',
+
+    [long]$Fuel = 100000000000,
 
     [string]$SicoRoot = ''
 )
@@ -83,13 +94,76 @@ if (-not (Test-Path -LiteralPath $runnerExe)) {
     throw "sico-runner.exe not found under '$sicoRootPath\runner\sico-runner\target\{debug,release}'."
 }
 
+if (-not $NoShow -and -not ('SicoPrismWindowShow' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class SicoPrismWindowShow {
+  public delegate bool EnumProc(IntPtr h, IntPtr d);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr d);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+
+  public static IntPtr FindMainWindow(uint targetPid) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, d) => {
+      uint pid;
+      GetWindowThreadProcessId(h, out pid);
+      if (pid != targetPid) return true;
+      int len = GetWindowTextLength(h);
+      var sb = new StringBuilder(len + 1);
+      if (len > 0) GetWindowText(h, sb, sb.Capacity);
+      if (String.Equals(sb.ToString(), "Default IME", StringComparison.OrdinalIgnoreCase)) return true;
+      found = h;
+      return false;
+    }, IntPtr.Zero);
+    return found;
+  }
+
+  public static bool ShowByPid(uint targetPid) {
+    IntPtr h = FindMainWindow(targetPid);
+    if (h == IntPtr.Zero) return false;
+    ShowWindow(h, 5); // SW_SHOW
+    SetForegroundWindow(h);
+    PostMessage(h, 0x000F, IntPtr.Zero, IntPtr.Zero); // WM_PAINT
+    return true;
+  }
+}
+'@
+}
+
+$argList = @('--json', '--grant-ui', '--fuel', "$Fuel", $wasmPath)
+if (-not [string]::IsNullOrWhiteSpace($Mode)) {
+    $argList += @('--', $Mode)
+}
+
 Write-Output ("Running {0} via {1} (fuel={2}) ..." -f $wasmPath, $runnerExe, $Fuel)
-$prevEap = $ErrorActionPreference
-$ErrorActionPreference = 'Continue'
+$emptyIn = Join-Path $env:TEMP ("sico_empty_stdin_{0}.tmp" -f $PID)
+[System.IO.File]::WriteAllBytes($emptyIn, [byte[]]@())
 try {
-    "" | & $runnerExe --json --grant-ui --fuel $Fuel $wasmPath
-    exit $LASTEXITCODE
+    $proc = Start-Process -FilePath $runnerExe -ArgumentList $argList -RedirectStandardInput $emptyIn -PassThru -NoNewWindow
+    if (-not $NoShow) {
+        $shown = $false
+        for ($i = 0; $i -lt 50; $i++) {
+            if ($proc.HasExited) { break }
+            if ([SicoPrismWindowShow]::ShowByPid([uint32]$proc.Id)) {
+                $shown = $true
+                break
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        if ($shown) {
+            Write-Output ("Window shown (PID={0}). Close the window to exit." -f $proc.Id)
+        }
+    }
+    $proc.WaitForExit()
+    exit $proc.ExitCode
 }
 finally {
-    $ErrorActionPreference = $prevEap
+    Remove-Item -LiteralPath $emptyIn -ErrorAction SilentlyContinue
 }
