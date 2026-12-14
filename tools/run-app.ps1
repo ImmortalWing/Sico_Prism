@@ -87,7 +87,7 @@ Write-Output ("Running {0} via {1} (fuel={2}) ..." -f $wasmPath, $runnerExe, $Fu
 $prevEap = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
 try {
-    & $runnerExe --json --grant-ui --fuel $Fuel $wasmPath
+    "" | & $runnerExe --json --grant-ui --fuel $Fuel $wasmPath
     exit $LASTEXITCODE
 }
 finally {

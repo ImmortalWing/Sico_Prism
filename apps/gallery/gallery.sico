@@ -21,77 +21,139 @@ record ScriptError:
   field message: Text
 end record
 
-/// RFC-0056 D5: the host-surface event enum, pinned shape (name/order/
-/// payload types). Referenced by `sico.ui.poll_event`'s typed signature;
-/// semantics validates it against the pin (E2028 on mismatch).
 enum ui_event:
   case click(id: U64)
   case select(handle: U64, index: U64)
   case closed
 end enum
 
-/// The preview surface edge in pixels. The generated image is a 4x4 fill, so a
-/// real 64-byte BGRA8 payload (4*4*4) reaches `draw_image`.
-function PREVIEW_EDGE() returns U64:
-  return U64.literal(4)
+record GalleryHandles:
+  field preview: U64
+  field preview_caption: U64
+  field dropdown: U64
+  field btn_prism: U64
+  field btn_palette: U64
+  field btn_states: U64
+  field btn_spectrum: U64
+  field progress_label: U64
+  field btn_step: U64
+  field btn_complete: U64
+  field btn_reset: U64
+  field meta_line: U64
+  field status_line: U64
+  field progress: U64
+end record
+
+/// Canvas logical dimensions (48x32 = 3:2 aspect ratio, scales cleanly into 360x240).
+function CANVAS_W() returns U64:
+  return U64.literal(48)
 end function
 
-/// The palette dropdown labels. `sico.text.split_words` turns one
-/// `|`-separated literal into the `List[Text]` the dropdown builder demands;
-/// the same index drives the pixel token below.
-function PALETTE_NAMES() returns List[Text]:
-  return sico.text.split_words("Crimson|Teal|Amber")
+function CANVAS_H() returns U64:
+  return U64.literal(32)
 end function
 
-/// The palette entry name shown in the status line.
-function swatch_name(index: U64) returns Text:
-  if U64.equal(index, U64.literal(0)):
-    return "Crimson"
-  end if
-  if U64.equal(index, U64.literal(1)):
-    return "Teal"
-  end if
-  return "Amber"
+function PROGRESS_TOTAL() returns U64:
+  return U64.literal(5)
 end function
 
-/// The 4-byte cell painted into the preview for a swatch. v0 has no
-/// byte-literal constructor, so the BGRA channels are illustrative ASCII
-/// placeholders (the e2e `script-ui-window.sico` does the same with "rgba");
-/// the point is a real, dimension-matched `Bytes` payload that changes with the
-/// selected swatch, exercising the `draw_image` call path.
-function cell_token(index: U64) returns Text:
-  if U64.equal(index, U64.literal(0)):
-    return "CRIM"
-  end if
-  if U64.equal(index, U64.literal(1)):
-    return "TEAL"
-  end if
-  return "AMBR"
+/// Extracts a single byte from the UTF-8 encoding of `source`.
+function byte_at(source: Text, offset: U64) returns Bytes:
+  match sico.bytes.slice(sico.text.encode(source), offset, U64.literal(1)):
+    case ok(b):
+      return b
+    case error(_):
+      return sico.text.encode("\0")
+  end match
 end function
 
-/// A `PREVIEW_EDGE()`-squared uniform fill as a BGRA8 byte payload. The nested
-/// bounded loop emits exactly edge*edge 4-byte pixels (4*4*4 = 64 bytes), so the
-/// payload length always matches the declared dimensions. (A checkerboard would
-/// need integer modulo or Bool negation, neither of which the v0 script profile
-/// lowers; a uniform fill keeps the payload real and dimension-matched.)
-function preview_pixels(swatch: U64) returns Bytes:
-  let edge = PREVIEW_EDGE()
-  let pixel = sico.text.encode(cell_token(swatch))
-  let pixels = sico.text.encode("")
-  let row = U64.literal(0)
-  while U64.less_than(row, edge):
-    let column = U64.literal(0)
-    while U64.less_than(column, edge):
-      set pixels = sico.bytes.concat(pixels, pixel)
-      set column = step(column)
-    end while
-    set row = step(row)
+/// Alpha = 0xF0 (240/255, ~94% opaque premultiplied BGRA8; first UTF-8 byte of U+1F48E).
+function alpha_byte() returns Bytes:
+  return byte_at("💎", U64.literal(0))
+end function
+
+/// Builds one premultiplied BGRA8 pixel (4 bytes).
+function bgra(b: Bytes, g: Bytes, r: Bytes) returns Bytes:
+  let bg = sico.bytes.concat(b, g)
+  let bgr = sico.bytes.concat(bg, r)
+  return sico.bytes.concat(bgr, alpha_byte())
+end function
+
+/// Prism v1 palette pixels (premultiplied to alpha = 240).
+function px_graphite() returns Bytes:
+  return bgra(sico.text.encode("("), sico.text.encode("!"), sico.text.encode(" "))
+end function
+
+function px_slate() returns Bytes:
+  return bgra(sico.text.encode(">"), sico.text.encode("2"), sico.text.encode(")"))
+end function
+
+function px_teal() returns Bytes:
+  return bgra(sico.text.encode("}"), sico.text.encode("w"), sico.text.encode("\0"))
+end function
+
+function px_teal_dark() returns Bytes:
+  return bgra(sico.text.encode("Z"), sico.text.encode("T"), sico.text.encode("\0"))
+end function
+
+function px_mid_teal() returns Bytes:
+  return bgra(byte_at("ē", U64.literal(1)), byte_at("ē", U64.literal(1)), sico.text.encode("\0"))
+end function
+
+function px_highlight() returns Bytes:
+  return bgra(byte_at("¨", U64.literal(1)), byte_at("¯", U64.literal(1)), sico.text.encode(" "))
+end function
+
+function px_soft_teal() returns Bytes:
+  return bgra(byte_at("À", U64.literal(0)), byte_at("ɀ", U64.literal(0)), sico.text.encode("a"))
+end function
+
+function px_success() returns Bytes:
+  return bgra(sico.text.encode("S"), sico.text.encode("u"), sico.text.encode("!"))
+end function
+
+function px_warning() returns Bytes:
+  return bgra(sico.text.encode("\0"), sico.text.encode("H"), byte_at("Ą", U64.literal(1)))
+end function
+
+function px_error() returns Bytes:
+  return bgra(sico.text.encode(" "), sico.text.encode("$"), byte_at("«", U64.literal(1)))
+end function
+
+function px_paper() returns Bytes:
+  return bgra(byte_at("怀", U64.literal(0)), byte_at("退", U64.literal(0)), byte_at("ꀀ", U64.literal(0)))
+end function
+
+function px_subtle() returns Bytes:
+  return bgra(byte_at("݀", U64.literal(0)), byte_at("က", U64.literal(0)), byte_at("•", U64.literal(0)))
+end function
+
+function px_border() returns Bytes:
+  return bgra(byte_at("ǀ", U64.literal(0)), byte_at("Ą", U64.literal(0)), byte_at("¨", U64.literal(0)))
+end function
+
+function px_white() returns Bytes:
+  let f0 = alpha_byte()
+  return bgra(f0, f0, f0)
+end function
+
+/// Repeats `chunk` `count` times in O(count) with small counts (max 48).
+function repeat_chunk(chunk: Bytes, count: U64) returns Bytes:
+  let out = sico.text.encode("")
+  let i = U64.literal(0)
+  while U64.less_than(i, count):
+    set out = sico.bytes.concat(out, chunk)
+    set i = inc_u64(i)
   end while
-  return pixels
+  return out
 end function
 
-/// `n + 1`, clamped on overflow so the bounded progress denominator is safe.
-function step(n: U64) returns U64:
+/// Repeats a 48-pixel row `rows` times.
+function repeat_rows(row_bytes: Bytes, rows: U64) returns Bytes:
+  return repeat_chunk(row_bytes, rows)
+end function
+
+function inc_u64(n: U64) returns U64:
   match U64.checked_add(n, U64.literal(1)):
     case ok(next):
       return next
@@ -100,35 +162,267 @@ function step(n: U64) returns U64:
   end match
 end function
 
-/// Repaints every live node for the given state and returns the status Text.
-/// Each setter is typed; a failure becomes the returned status rather than a
-/// trap or a silent fallback.
-function render(status_h: U64, counter_h: U64, progress_h: U64, preview_h: U64, clicks: U64, swatch: U64) returns Text:
-  match sico.ui.set_text(counter_h, sico.text.concat("clicks: ", sico.u64.to_text(clicks))):
-    case error(name):
-      return sico.text.concat("set_text: ", name)
-    case ok(_):
+function sub_u64(a: U64, b: U64) returns U64:
+  match U64.checked_sub(a, b):
+    case ok(diff):
+      return diff
+    case error(_):
+      return U64.literal(0)
   end match
-  match sico.ui.set_progress(progress_h, clicks, U64.literal(10)):
-    case error(name):
-      return sico.text.concat("set_progress: ", name)
-    case ok(_):
-  end match
-  match sico.ui.draw_image(preview_h, PREVIEW_EDGE(), PREVIEW_EDGE(), preview_pixels(swatch)):
+end function
+
+/// Builds one 48px row with 3 horizontal segments: a + b + c.
+function row3(p1: Bytes, n1: U64, p2: Bytes, n2: U64, p3: Bytes, n3: U64) returns Bytes:
+  let s1 = repeat_chunk(p1, n1)
+  let s2 = repeat_chunk(p2, n2)
+  let s3 = repeat_chunk(p3, n3)
+  return sico.bytes.concat(sico.bytes.concat(s1, s2), s3)
+end function
+
+/// Builds one 48px row with 5 horizontal segments.
+function row5(p1: Bytes, n1: U64, p2: Bytes, n2: U64, p3: Bytes, n3: U64, p4: Bytes, n4: U64, p5: Bytes, n5: U64) returns Bytes:
+  let left = row3(p1, n1, p2, n2, p3, n3)
+  let right = sico.bytes.concat(repeat_chunk(p4, n4), repeat_chunk(p5, n5))
+  return sico.bytes.concat(left, right)
+end function
+
+/// Mode 0: Brand Prism (DESIGN.md §2.2) — input beam, geometric teal prism, 3 refraction rays.
+function render_brand_prism() returns Bytes:
+  let bg = px_graphite()
+  let frame = px_slate()
+  let teal = px_teal()
+  let hi = px_highlight()
+  let dark = px_teal_dark()
+  let ok_c = px_success()
+  let paper = px_paper()
+  let white = px_white()
+
+  let border_row = repeat_chunk(frame, CANVAS_W())
+  let empty_row = row3(frame, U64.literal(1), bg, U64.literal(46), frame, U64.literal(1))
+
+  let out = border_row
+  set out = sico.bytes.concat(out, repeat_rows(empty_row, U64.literal(5)))
+
+  // Top half of prism (rows 6..13)
+  let r = U64.literal(0)
+  while U64.less_than(r, U64.literal(8)):
+    let left_pad = sub_u64(U64.literal(22), r)
+    let seg_left = row3(frame, U64.literal(1), bg, left_pad, dark, U64.literal(1))
+    let seg_mid = sico.bytes.concat(repeat_chunk(teal, r), repeat_chunk(hi, U64.literal(2)))
+    let seg_right = sico.bytes.concat(repeat_chunk(bg, U64.literal(21)), frame)
+    if U64.equal(r, U64.literal(5)):
+      set seg_right = row5(bg, U64.literal(2), hi, U64.literal(13), bg, U64.literal(6), frame, U64.literal(1), bg, U64.literal(0))
+    end if
+    if U64.equal(r, U64.literal(6)):
+      set seg_right = row5(bg, U64.literal(2), hi, U64.literal(13), bg, U64.literal(6), frame, U64.literal(1), bg, U64.literal(0))
+    end if
+    let row_lm = sico.bytes.concat(seg_left, seg_mid)
+    let row_full = sico.bytes.concat(row_lm, seg_right)
+    set out = sico.bytes.concat(out, row_full)
+    set r = inc_u64(r)
+  end while
+
+  // Center beam rows (rows 14..17): horizontal input ray on left, bright prism core, center ray on right
+  let ca_l = row5(frame, U64.literal(1), bg, U64.literal(3), paper, U64.literal(10), dark, U64.literal(1), teal, U64.literal(9))
+  let ca_r = row5(hi, U64.literal(2), bg, U64.literal(2), white, U64.literal(15), bg, U64.literal(4), frame, U64.literal(1))
+  let center_a = sico.bytes.concat(ca_l, ca_r)
+  let cb_l = row5(frame, U64.literal(1), bg, U64.literal(3), white, U64.literal(10), dark, U64.literal(1), teal, U64.literal(9))
+  let cb_r = row5(hi, U64.literal(2), bg, U64.literal(2), paper, U64.literal(15), bg, U64.literal(4), frame, U64.literal(1))
+  let center_b = sico.bytes.concat(cb_l, cb_r)
+  set out = sico.bytes.concat(out, center_a)
+  set out = sico.bytes.concat(out, center_b)
+  set out = sico.bytes.concat(out, center_b)
+  set out = sico.bytes.concat(out, center_a)
+
+  // Bottom half of prism (rows 18..25): tapering back down
+  let b_i = U64.literal(0)
+  while U64.less_than(b_i, U64.literal(8)):
+    let rev = sub_u64(U64.literal(7), b_i)
+    let left_pad_b = sub_u64(U64.literal(22), rev)
+    let seg_left_b = row3(frame, U64.literal(1), bg, left_pad_b, dark, U64.literal(1))
+    let seg_mid_b = sico.bytes.concat(repeat_chunk(teal, rev), repeat_chunk(hi, U64.literal(2)))
+    let seg_right_b = sico.bytes.concat(repeat_chunk(bg, U64.literal(21)), frame)
+    if U64.equal(b_i, U64.literal(1)):
+      set seg_right_b = row5(bg, U64.literal(2), ok_c, U64.literal(13), bg, U64.literal(6), frame, U64.literal(1), bg, U64.literal(0))
+    end if
+    if U64.equal(b_i, U64.literal(2)):
+      set seg_right_b = row5(bg, U64.literal(2), ok_c, U64.literal(13), bg, U64.literal(6), frame, U64.literal(1), bg, U64.literal(0))
+    end if
+    let row_lm_b = sico.bytes.concat(seg_left_b, seg_mid_b)
+    let row_full_b = sico.bytes.concat(row_lm_b, seg_right_b)
+    set out = sico.bytes.concat(out, row_full_b)
+    set b_i = inc_u64(b_i)
+  end while
+
+  set out = sico.bytes.concat(out, repeat_rows(empty_row, U64.literal(5)))
+  set out = sico.bytes.concat(out, border_row)
+  return out
+end function
+
+/// Mode 1: Prism Core Palette (DESIGN.md §3.1) — 8 colour swatches in a framed grid.
+function render_core_palette() returns Bytes:
+  let p = px_paper()
+  let sep = repeat_chunk(p, CANVAS_W())
+  let t1 = row5(p, U64.literal(2), px_teal(), U64.literal(10), p, U64.literal(1), px_highlight(), U64.literal(10), p, U64.literal(2))
+  let t2 = row5(px_teal_dark(), U64.literal(10), p, U64.literal(1), px_graphite(), U64.literal(10), p, U64.literal(2), p, U64.literal(0))
+  let top_strip = sico.bytes.concat(t1, t2)
+  let b1 = row5(p, U64.literal(2), px_success(), U64.literal(10), p, U64.literal(1), px_warning(), U64.literal(10), p, U64.literal(2))
+  let b2 = row5(px_error(), U64.literal(10), p, U64.literal(1), px_border(), U64.literal(10), p, U64.literal(2), p, U64.literal(0))
+  let bot_strip = sico.bytes.concat(b1, b2)
+  let out = repeat_rows(sep, U64.literal(2))
+  set out = sico.bytes.concat(out, repeat_rows(top_strip, U64.literal(13)))
+  set out = sico.bytes.concat(out, repeat_rows(sep, U64.literal(2)))
+  set out = sico.bytes.concat(out, repeat_rows(bot_strip, U64.literal(13)))
+  set out = sico.bytes.concat(out, repeat_rows(sep, U64.literal(2)))
+  return out
+end function
+
+/// Mode 2: Semantic States — 4 quadrants (Accent / Success / Warning / Error) with clean dividers.
+function render_semantic_states() returns Bytes:
+  let div = repeat_chunk(px_subtle(), CANVAS_W())
+  let upper = row5(px_subtle(), U64.literal(2), px_teal(), U64.literal(21), px_subtle(), U64.literal(2), px_success(), U64.literal(21), px_subtle(), U64.literal(2))
+  let lower = row5(px_subtle(), U64.literal(2), px_warning(), U64.literal(21), px_subtle(), U64.literal(2), px_error(), U64.literal(21), px_subtle(), U64.literal(2))
+  let out = repeat_rows(div, U64.literal(2))
+  set out = sico.bytes.concat(out, repeat_rows(upper, U64.literal(13)))
+  set out = sico.bytes.concat(out, repeat_rows(div, U64.literal(2)))
+  set out = sico.bytes.concat(out, repeat_rows(lower, U64.literal(13)))
+  set out = sico.bytes.concat(out, repeat_rows(div, U64.literal(2)))
+  return out
+end function
+
+/// Mode 3: Spectrum Check — 8 horizontal bands verifying BGRA8 channel order and tone steps.
+function render_spectrum() returns Bytes:
+  let out = repeat_rows(repeat_chunk(px_graphite(), CANVAS_W()), U64.literal(4))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_teal_dark(), CANVAS_W()), U64.literal(4)))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_teal(), CANVAS_W()), U64.literal(4)))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_mid_teal(), CANVAS_W()), U64.literal(4)))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_highlight(), CANVAS_W()), U64.literal(4)))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_soft_teal(), CANVAS_W()), U64.literal(4)))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_subtle(), CANVAS_W()), U64.literal(4)))
+  set out = sico.bytes.concat(out, repeat_rows(repeat_chunk(px_paper(), CANVAS_W()), U64.literal(4)))
+  return out
+end function
+
+function canvas_for_mode(mode: U64) returns Bytes:
+  if U64.equal(mode, U64.literal(0)):
+    return render_brand_prism()
+  end if
+  if U64.equal(mode, U64.literal(1)):
+    return render_core_palette()
+  end if
+  if U64.equal(mode, U64.literal(2)):
+    return render_semantic_states()
+  end if
+  return render_spectrum()
+end function
+
+function mode_name(mode: U64) returns Text:
+  if U64.equal(mode, U64.literal(0)):
+    return "Brand Prism"
+  end if
+  if U64.equal(mode, U64.literal(1)):
+    return "Core Palette"
+  end if
+  if U64.equal(mode, U64.literal(2)):
+    return "Semantic States"
+  end if
+  return "Spectrum Check"
+end function
+
+function mode_caption(mode: U64) returns Text:
+  if U64.equal(mode, U64.literal(0)):
+    return "Brand Prism: graphite card, teal prism (#007C83) & refraction rays"
+  end if
+  if U64.equal(mode, U64.literal(1)):
+    return "Core Palette: Accent, Highlight, Pressed, Graphite, Success, Warning, Error"
+  end if
+  if U64.equal(mode, U64.literal(2)):
+    return "Semantic States: In Progress (Teal) | Success | Warning | Error"
+  end if
+  return "Spectrum Check: 8-step BGRA8 tonal ramp (Graphite -> Teal -> Warm Paper)"
+end function
+
+function progress_percent(done: U64) returns Text:
+  if U64.equal(done, U64.literal(0)):
+    return "0%"
+  end if
+  if U64.equal(done, U64.literal(1)):
+    return "20%"
+  end if
+  if U64.equal(done, U64.literal(2)):
+    return "40%"
+  end if
+  if U64.equal(done, U64.literal(3)):
+    return "60%"
+  end if
+  if U64.equal(done, U64.literal(4)):
+    return "80%"
+  end if
+  return "100%"
+end function
+
+function state_label(done: U64) returns Text:
+  if U64.equal(done, U64.literal(0)):
+    return "Idle"
+  end if
+  if U64.equal(done, PROGRESS_TOTAL()):
+    return "Completed"
+  end if
+  return "Active"
+end function
+
+function dropdown_options() returns List[Text]:
+  return sico.text.split_lines("Brand Prism\nCore Palette\nSemantic States\nSpectrum Check")
+end function
+
+/// Updates every live widget from `(mode, done, actions)` and returns the status text.
+function sync_view(h: GalleryHandles, mode: U64, done: U64, actions: U64) returns Text:
+  match sico.ui.draw_image(h.preview, CANVAS_W(), CANVAS_H(), canvas_for_mode(mode)):
     case error(name):
       return sico.text.concat("draw_image: ", name)
     case ok(_):
   end match
-  let message = sico.text.concat(swatch_name(swatch), sico.text.concat(" selected - clicks: ", sico.u64.to_text(clicks)))
-  match sico.ui.set_text(status_h, message):
-    case ok(_):
-      return message
+  match sico.ui.set_text(h.preview_caption, mode_caption(mode)):
     case error(name):
-      return sico.text.concat("set_text: ", name)
+      return sico.text.concat("set_text(caption): ", name)
+    case ok(_):
+  end match
+  match sico.ui.set_text(h.dropdown, mode_name(mode)):
+    case error(name):
+      return sico.text.concat("set_text(dropdown): ", name)
+    case ok(_):
+  end match
+  let p1 = sico.text.concat(sico.u64.to_text(done), " / 5 (")
+  let p2 = sico.text.concat(p1, sico.text.concat(progress_percent(done), ")"))
+  let prog_text = sico.text.concat("Progress & Feedback - ", p2)
+  match sico.ui.set_text(h.progress_label, prog_text):
+    case error(name):
+      return sico.text.concat("set_text(progress_label): ", name)
+    case ok(_):
+  end match
+  match sico.ui.set_progress(h.progress, done, PROGRESS_TOTAL()):
+    case error(name):
+      return sico.text.concat("set_progress: ", name)
+    case ok(_):
+  end match
+  let m1 = sico.text.concat("State: ", state_label(done))
+  let m2 = sico.text.concat(m1, sico.text.concat("  |  Actions: ", sico.u64.to_text(actions)))
+  let meta = sico.text.concat(m2, sico.text.concat("  |  View: ", mode_name(mode)))
+  match sico.ui.set_text(h.meta_line, meta):
+    case error(name):
+      return sico.text.concat("set_text(meta): ", name)
+    case ok(_):
+  end match
+  let s1 = sico.text.concat("Ready - ", mode_name(mode))
+  let status = sico.text.concat(s1, sico.text.concat(" · Progress ", progress_percent(done)))
+  match sico.ui.set_text(h.status_line, status):
+    case ok(_):
+      return status
+    case error(name):
+      return sico.text.concat("set_text(status): ", name)
   end match
 end function
 
-/// Presents one frame; returns "" on success or the typed error name.
 function present() returns Text:
   match sico.ui.run():
     case ok(_):
@@ -138,8 +432,6 @@ function present() returns Text:
   end match
 end function
 
-/// The status line reported on exit: the last shown status, or that plus the
-/// typed `run()` refusal if a failed frame presentation stopped the loop.
 function final_message(status: Text, stop: Text) returns Text:
   if U64.equal(sico.text.length(stop), U64.literal(0)):
     return status
@@ -147,114 +439,227 @@ function final_message(status: Text, stop: Text) returns Text:
   return sico.text.concat(status, sico.text.concat(" (run: ", sico.text.concat(stop, ")")))
 end function
 
-/// The pilot convention: a typed failure surfaces as an ok script-output with a
-/// non-zero exit code, never as a guest error result (which the runner treats
-/// as a launch/compatibility failure).
 function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
   return ok(ScriptOutput(stdout: sico.text.encode(message), stderr: sico.text.encode(""), exit_code: I64.literal(1)))
 end function
 
-/// The M24 GUI demo: builds a window exercising every `sico.ui.*` node
-/// (window, column, row, text, button, dropdown, image_preview, progress), then
-/// runs an interactive event loop until the window closes. All mutable guest
-/// state (`clicks`, `swatch`) stays in local scalars and every handle stays in
-/// scope, because the v0 script profile passes only scalars across function
-/// boundaries.
-///
-/// `run()` presents one frame (a pure function of UI state, ADR-0018 §3);
-/// `poll_event()` pumps the OS queue once and yields `Option[ui_event]`, matched
-/// against the pinned `ui_event` shape. There is deliberately no empty-poll
-/// bound because this demo is meant to be driven by a person, not a test.
+/// Reads optional initial mode argument (`palette`, `states`, `spectrum`, `complete`).
+function initial_mode(args: List[Text]) returns U64:
+  if U64.equal(sico.list.length(args), U64.literal(0)):
+    return U64.literal(0)
+  end if
+  match sico.list.get(args, U64.literal(0)):
+    case ok(arg):
+      if sico.text.starts_with(arg, "palette"):
+        return U64.literal(1)
+      end if
+      if sico.text.starts_with(arg, "states"):
+        return U64.literal(2)
+      end if
+      if sico.text.starts_with(arg, "spectrum"):
+        return U64.literal(3)
+      end if
+      return U64.literal(0)
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function initial_done(args: List[Text]) returns U64:
+  if U64.equal(sico.list.length(args), U64.literal(0)):
+    return U64.literal(2)
+  end if
+  match sico.list.get(args, U64.literal(0)):
+    case ok(arg):
+      if sico.text.starts_with(arg, "complete"):
+        return PROGRESS_TOTAL()
+      end if
+      if sico.text.starts_with(arg, "palette"):
+        return U64.literal(3)
+      end if
+      if sico.text.starts_with(arg, "states"):
+        return U64.literal(4)
+      end if
+      if sico.text.starts_with(arg, "spectrum"):
+        return PROGRESS_TOTAL()
+      end if
+      return U64.literal(2)
+    case error(_):
+      return U64.literal(2)
+  end match
+end function
+
+function mk_col(parent: U64) returns U64:
+  match sico.ui.column(parent):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_row(parent: U64) returns U64:
+  match sico.ui.row(parent):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_text(parent: U64, content: Text) returns U64:
+  match sico.ui.text(parent, content):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_btn(parent: U64, label: Text) returns U64:
+  match sico.ui.button(parent, label):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_dropdown(parent: U64) returns U64:
+  match sico.ui.dropdown(parent, dropdown_options()):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_preview(parent: U64, w: U64, h: U64) returns U64:
+  match sico.ui.image_preview(parent, w, h):
+    case ok(id):
+      return id
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_progress(parent: U64) returns U64:
+  match sico.ui.progress(parent):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function build_tree() returns Result[GalleryHandles, Text]:
+  match sico.ui.window("Sico Prism — UI Gallery", I64.literal(880), I64.literal(560)):
+    case error(e):
+      return error(e)
+    case ok(win):
+      let root = mk_col(win)
+      let _h1 = mk_text(root, "Sico Prism — UI Gallery")
+      let _h2 = mk_text(root, "Code in. Interface out. | 让代码，清晰成面。  [Token: prism-v1]")
+      let workspace = mk_row(root)
+      let preview = mk_preview(workspace, U64.literal(360), U64.literal(240))
+
+      let right_col = mk_col(workspace)
+      let _r1 = mk_text(right_col, "Canvas Mode & Component Controls")
+      let dropdown = mk_dropdown(right_col)
+      let mode_row = mk_row(right_col)
+      let btn_prism = mk_btn(mode_row, "Prism")
+      let btn_palette = mk_btn(mode_row, "Palette")
+      let btn_states = mk_btn(mode_row, "States")
+      let btn_spectrum = mk_btn(mode_row, "Ramp")
+
+      let progress_label = mk_text(right_col, "Progress & Feedback")
+      let action_row = mk_row(right_col)
+      let btn_step = mk_btn(action_row, "+20%")
+      let btn_complete = mk_btn(action_row, "Complete")
+      let btn_reset = mk_btn(action_row, "Reset")
+      let meta_line = mk_text(right_col, "")
+
+      let preview_caption = mk_text(root, "")
+      let status_line = mk_text(root, "")
+      let progress = mk_progress(root)
+      let _f1 = mk_text(root, "Widgets: window · column · row · text · button · dropdown · image_preview · progress")
+
+      if U64.equal(progress, U64.literal(0)):
+        return error("build_tree failed")
+      end if
+      return ok(GalleryHandles(preview: preview, preview_caption: preview_caption, dropdown: dropdown, btn_prism: btn_prism, btn_palette: btn_palette, btn_states: btn_states, btn_spectrum: btn_spectrum, progress_label: progress_label, btn_step: btn_step, btn_complete: btn_complete, btn_reset: btn_reset, meta_line: meta_line, status_line: status_line, progress: progress))
+  end match
+end function
+
 function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
-  match sico.ui.window("Sico UI Gallery (M24)", I64.literal(720), I64.literal(520)):
-    case ok(window):
-      match sico.ui.column(window):
-        case ok(column):
-          match sico.ui.text(column, "UI gallery ready"):
-            case ok(status_h):
-              match sico.ui.text(column, "clicks: 0"):
-                case ok(counter_h):
-                  match sico.ui.progress(column):
-                    case ok(progress_h):
-                      match sico.ui.image_preview(column, PREVIEW_EDGE(), PREVIEW_EDGE()):
-                        case ok(preview_h):
-                          match sico.ui.dropdown(column, PALETTE_NAMES()):
-                            case ok(palette_h):
-                              match sico.ui.row(column):
-                                case ok(buttons):
-                                  match sico.ui.button(buttons, "Increment"):
-                                    case ok(increment_h):
-                                      match sico.ui.button(buttons, "Redraw"):
-                                        case ok(redraw_h):
-                                          match sico.ui.button(buttons, "Reset"):
-                                            case ok(reset_h):
-                                              let clicks = U64.literal(0)
-                                              let swatch = U64.literal(0)
-                                              let status = render(status_h, counter_h, progress_h, preview_h, clicks, swatch)
-                                              let stop = present()
-                                              while U64.equal(sico.text.length(stop), U64.literal(0)):
-                                                match sico.ui.poll_event():
-                                                  case some(event):
-                                                    match event:
-                                                      case ui_event.click(id):
-                                                        if U64.equal(id, increment_h):
-                                                          set clicks = step(clicks)
-                                                          set status = render(status_h, counter_h, progress_h, preview_h, clicks, swatch)
-                                                        end if
-                                                        if U64.equal(id, redraw_h):
-                                                          set status = render(status_h, counter_h, progress_h, preview_h, clicks, swatch)
-                                                        end if
-                                                        if U64.equal(id, reset_h):
-                                                          set clicks = U64.literal(0)
-                                                          set status = render(status_h, counter_h, progress_h, preview_h, clicks, swatch)
-                                                        end if
-                                                      case ui_event.select(handle, index):
-                                                        if U64.equal(handle, palette_h):
-                                                          set swatch = index
-                                                          set status = render(status_h, counter_h, progress_h, preview_h, clicks, swatch)
-                                                        end if
-                                                      case ui_event.closed:
-                                                        set stop = "closed"
-                                                    end match
-                                                    if U64.equal(sico.text.length(stop), U64.literal(0)):
-                                                      set stop = present()
-                                                    end if
-                                                  case none:
-                                                end match
-                                              end while
-                                              set status = final_message(status, stop)
-                                              return ok(ScriptOutput(stdout: sico.text.encode(status), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
-                                            case error(name):
-                                              return fail(sico.text.concat("button Reset: ", name))
-                                          end match
-                                        case error(name):
-                                          return fail(sico.text.concat("button Redraw: ", name))
-                                      end match
-                                    case error(name):
-                                      return fail(sico.text.concat("button Increment: ", name))
-                                  end match
-                                case error(name):
-                                  return fail(sico.text.concat("row: ", name))
-                              end match
-                            case error(name):
-                              return fail(sico.text.concat("dropdown: ", name))
-                          end match
-                        case error(name):
-                          return fail(sico.text.concat("image_preview: ", name))
-                      end match
-                    case error(name):
-                      return fail(sico.text.concat("progress: ", name))
-                  end match
-                case error(name):
-                  return fail(sico.text.concat("text counter: ", name))
-              end match
-            case error(name):
-              return fail(sico.text.concat("text status: ", name))
-          end match
-        case error(name):
-          return fail(sico.text.concat("column: ", name))
-      end match
+  match build_tree():
+    case ok(h):
+      let mode = initial_mode(input.arguments)
+      let done = initial_done(input.arguments)
+      let actions = U64.literal(0)
+      let status = sync_view(h, mode, done, actions)
+      let stop = present()
+      while U64.equal(sico.text.length(stop), U64.literal(0)):
+        match sico.ui.poll_event():
+          case some(event):
+            match event:
+              case ui_event.click(id):
+                if U64.equal(id, h.btn_prism):
+                  set mode = U64.literal(0)
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+                if U64.equal(id, h.btn_palette):
+                  set mode = U64.literal(1)
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+                if U64.equal(id, h.btn_states):
+                  set mode = U64.literal(2)
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+                if U64.equal(id, h.btn_spectrum):
+                  set mode = U64.literal(3)
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+                if U64.equal(id, h.btn_step):
+                  if U64.less_than(done, PROGRESS_TOTAL()):
+                    set done = inc_u64(done)
+                  end if
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+                if U64.equal(id, h.btn_complete):
+                  set done = PROGRESS_TOTAL()
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+                if U64.equal(id, h.btn_reset):
+                  set mode = U64.literal(0)
+                  set done = U64.literal(2)
+                  set actions = U64.literal(0)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+              case ui_event.select(handle, index):
+                if U64.equal(handle, h.dropdown):
+                  set mode = index
+                  set actions = inc_u64(actions)
+                  set status = sync_view(h, mode, done, actions)
+                end if
+              case ui_event.closed:
+                set stop = "closed"
+            end match
+            if U64.equal(sico.text.length(stop), U64.literal(0)):
+              set stop = present()
+            end if
+          case none:
+        end match
+      end while
+      set status = final_message(status, stop)
+      return ok(ScriptOutput(stdout: sico.text.encode(status), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
     case error(name):
-      return fail(sico.text.concat("window: ", name))
+      return fail(sico.text.concat("build_tree: ", name))
   end match
 end function

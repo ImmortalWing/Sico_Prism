@@ -90,7 +90,9 @@ public static class Win32Close {
   }
 }
 '@
-Add-Type -TypeDefinition $sig
+if (-not ('Win32Close' -as [type])) {
+    Add-Type -TypeDefinition $sig
+}
 
 $ok = if ($ProcessId -gt 0) { [Win32Close]::ClosePid([uint32]$ProcessId) } else { [Win32Close]::Close($WindowTitleExact, $Title) }
 if ($ok) { Write-Output "WM_CLOSE posted" } else {

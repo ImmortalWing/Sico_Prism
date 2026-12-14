@@ -3,13 +3,14 @@
 **Sico Prism**（简称 **Prism**）是 Sico 原生桌面 UI 的视觉语言、组件设计体系以及配套的参考应用与视觉证据仓库。
 标语：**Code in. Interface out.**（让代码，清晰成面。）
 
+![Sico Prism UI Gallery](./reference/gallery/default.png)
+
 ## 与主仓库 `sico` 的联动关系
 
 本仓库（`Sico_Prism`）与主仓库（`sico`）默认并列放置在同一父目录下（`../sico`）：
 
-- **`sico`（M24）** 负责语言、编译器（`sico.exe`）、runner（`sico-runner.exe`）、`sico:script/ui@1` 能力面与 Direct2D/Win32 渲染器（`crates/sico-ui-renderer-d2d`，已采用 `prism-v1` 冻结令牌集）。
-- **`Sico_Prism`（M26/外部应用轨）** 负责视觉设计真源（[`DESIGN.md`](./DESIGN.md)）、主干任务清单（[`STEPS.md`](./STEPS.md)）、参考应用（`apps/converter/`、`apps/gallery/`）、窗口抓帧工具与视觉参考帧（`reference/`）。
-- 主仓库的 `tools/verify.ps1` 与 `g6_converter_pilot` 通过环境变量 `SICO_PRISM_APP_DIR`（默认自动解析 `../Sico_Prism/apps/converter`）直接加载本仓库的 `apps/converter/`。
+- **`sico`（基座仓库）** 独立自包含，负责语言、编译器（`sico.exe`）、runner（`sico-runner.exe`）、`sico:script/ui@1` 能力面与 Direct2D/Win32 渲染器（`crates/sico-ui-renderer-d2d`，采用 `prism-v1` 令牌集），不反向依赖本仓库。
+- **`Sico_Prism`（上层设计系统与应用仓库）** 运行在 `sico` 基座之上，持有视觉设计真源（[`DESIGN.md`](./DESIGN.md)）、主干任务清单（[`STEPS.md`](./STEPS.md)）、参考应用（`apps/converter/`、`apps/gallery/`）、窗口抓帧工具与视觉参考帧（`reference/`）。
 
 核心文档入口：
 
@@ -25,7 +26,9 @@ Sico_Prism/
 ├── apps/
 │   ├── converter/         # PRJ-0001：GUI 格式转换器（Prism 参考应用）
 │   └── gallery/           # UI Gallery：覆盖 ui@1 全部 13 函数的控件集合演示
-├── reference/             # 真实渲染参考帧 PNG + 审计说明（待产 converter/gallery）
+├── reference/
+│   ├── baseline/          # prism-v1 渲染器 4 张基线参考帧（跨进程 SHA-256 校验）
+│   └── gallery/           # UI Gallery 4 张真实窗口参考帧（clean-room-consumer）
 ├── tools/
 │   ├── run-app.ps1        # 一键构建并运行 gallery / converter 应用
 │   ├── export-baseline.ps1 # 跨进程校验 frame_digest 并导出 baseline PNG

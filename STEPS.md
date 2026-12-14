@@ -11,24 +11,15 @@
 - [x] **基线冻结与 `prism-v1` 令牌落地**（`../sico` `STEP-0716` / `ADR-0020`）：`crates/sico-ui-renderer-d2d/src/tokens.rs` 已切换为 `TOKEN_SET_VERSION = "prism-v1"`，布局、命中、帧语料与 runner `ui_frame_determinism` 已重冻结。
 - [x] **图片预览等比缩放与圆角裁剪**（`../sico` `STEP-0717`）：`image_preview` 已实现 6px 圆角裁剪、1px 边框、禁止拉伸居中与空状态占位。
 - [x] **参考应用迁移至 Prism 仓库**（`../sico` `STEP-0718`）：`apps/converter/` 已迁入本仓库，`verify.ps1` 与 `g6_converter_pilot` 通过 `SICO_PRISM_APP_DIR`（默认解析 `../Sico_Prism/apps/converter`）联动加载。
-- [x] **控件集合演示归位**：清理误建的螺旋星系脚本与产物，归位为覆盖 `ui@1` 全部 13 个函数的 `apps/gallery/gallery.sico`。
+- [x] **控件集合演示与视觉打磨**：完成 880×560 `apps/gallery/gallery.sico`（覆盖 `ui@1` 全部 13 函数与 4 套纯 Sico BGRA8 视觉场景），修复渲染器文字垂直居中、主按钮 1px 深青描边、下拉框默认首项显示与 `frame_digest` 退出释放，导出并目视审核 `./reference/baseline/`（4 张）与 `./reference/gallery/`（4 张）参考帧。
 
 ---
 
 ## 待完成主干任务
 
-### Step 1: 导出并目视审核基础 `prism-v1` 参考帧
+### ~~Step 1: 导出并目视审核基础 `prism-v1` 参考帧~~（已完成）
 
-**目标文件：**
-- `../sico/crates/sico-ui-renderer-d2d/examples/frame_digest.rs`
-- `./reference/baseline/`（`empty`、`text`、`controls`、`row` 四张 PNG）
-
-**步骤：**
-1. 在本仓库根目录运行一键导出与双进程确定性比对脚本：
-   ```powershell
-   .\tools\export-baseline.ps1
-   ```
-2. 逐张目视检查 `./reference/baseline/` 下的 4 张 PNG：背景暖灰、Prism 青、24px 窗口边距、12px 间距、无截断/重叠/通道颠倒。
+- 已运行 `.\tools\export-baseline.ps1`（`CROSS_PROCESS_FRAME_DIGEST_OK`，退出码 0），4 张 PNG 已导出并完成目视审核，记录于 [`./reference/baseline/README.md`](./reference/baseline/README.md)。
 
 ---
 

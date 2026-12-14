@@ -143,17 +143,19 @@ public static class Win32Show {
   }
 }
 '@
-Add-Type -TypeDefinition $sig
+if (-not ('Win32Show' -as [type])) {
+    Add-Type -TypeDefinition $sig
+}
 
-$matches = if ($ProcessId -gt 0) { [Win32Show]::FindByPid([uint32]$ProcessId) } else { [Win32Show]::Find($WindowTitleExact, $Title) }
-if ($matches.Count -eq 0) {
+$foundWindows = @(if ($ProcessId -gt 0) { [Win32Show]::FindByPid([uint32]$ProcessId) } else { [Win32Show]::Find($WindowTitleExact, $Title) })
+if ($foundWindows.Count -eq 0) {
     $desc = if ($ProcessId -gt 0) { "PID $ProcessId" } else { "title matching '$Title' (exact='$WindowTitleExact')" }
     throw "No top-level window found for $desc"
 }
-Write-Verbose "Matched $($matches.Count) window(s); using the largest:"
-$matches | ForEach-Object { Write-Verbose ("  handle={0}  area={1}  '{2}'" -f $_.H.ToInt64(), $_.Area, $_.Title) }
+Write-Verbose "Matched $($foundWindows.Count) window(s); using the largest:"
+$foundWindows | ForEach-Object { Write-Verbose ("  handle={0}  area={1}  '{2}'" -f $_.H.ToInt64(), $_.Area, $_.Title) }
 
-$w = $matches[0]
+$w = $foundWindows[0]
 [Win32Show]::ShowAndPaint($w.H)
 [System.Threading.Thread]::Sleep($DelayMs)
 
