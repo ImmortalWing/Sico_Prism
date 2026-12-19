@@ -106,7 +106,9 @@ $env:RUSTUP_TOOLCHAIN = '1.100.0-x86_64-pc-windows-gnu'
 .\tools\verify.ps1 -Scope ui
 ```
 
-通过标准：命令返回 `[PASS]`，全部选定测试通过，输出没有 `ENV_LIMIT`。此范围必须覆盖 `ui_guest_visible`、`ui_frame_determinism`、`ui_click_routing`、`ui_authority`、`ui_source` 和 `g6_converter_pilot`。
+通过标准：命令返回 `[PASS]`，全部选定测试通过，输出没有 `ENV_LIMIT`。
+
+> **2026-12-15 更正（依据 `../sico` 提交 `b852f4b`「Prism 解耦」）：** 主仓库已删除 `runner/sico-runner/tests/g6_converter_pilot.rs` 与 `tools/lib/resolve-prism-app-dir.ps1`，并移除 `SICO_PRISM_APP_DIR` 联动。此范围实际只包含 **5 个测试**：`ui_guest_visible`、`ui_frame_determinism`、`ui_click_routing`、`ui_authority`、`ui_source`（`g6_converter_pilot` 已不属于此范围）。转换器验收由本仓库（Prism）自行持有：`.\tools\run-app.ps1` 构建并运行应用，`tools/show-capture.ps1` 抓取 client 区帧；`../sico` 不反向依赖本仓库，也不再通过 `SICO_PRISM_APP_DIR` 加载本仓库路径。
 
 ### 5.4 runner 全量验证
 
