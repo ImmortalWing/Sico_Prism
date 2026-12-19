@@ -24,10 +24,16 @@ end record
 /// RFC-0056 D5: the host-surface event enum, pinned shape (name/order/
 /// payload types). Referenced by `sico.ui.poll_event`'s typed signature;
 /// semantics validates it against the pin (E2028 on mismatch).
+enum ui_role:
+  case primary
+  case secondary
+end enum
+
 enum ui_event:
   case click(id: U64)
   case select(handle: U64, index: U64)
   case closed
+  case focus(id: U64)
 end enum
 
 /// M24 #5 `sico:user/image-codec@1` consumer face (RFC-0050 as amended by A1).
@@ -43,92 +49,74 @@ end interface
 use pkg image_codec version 1 expose ImageCodec
 
 /// The node handles the pilot keeps to drive the running window. `status` is
-/// the single-line status text, `convert` the Convert primary button,
-/// `progress` the progress bar, `preview` the workspace image preview and the
-/// three workspace fields (`source_format` / `target_format` /
-/// `output_location`) the right-hand controls of DESIGN.md §7.
+/// the single-line status text, `convert` the Convert button, `progress` the
+/// indeterminate progress bar and `preview` the (unused in this slice) image
+/// preview surface.
 record UiHandles:
   field status: U64
   field convert: U64
   field progress: U64
   field preview: U64
-  field source_format: U64
-  field target_format: U64
-  field output_location: U64
+  field target: U64
 end record
 
 /// M24 G6: the clean-room-consumer GUI PNG converter pilot (PNG-only slice).
 ///
-/// The window follows DESIGN.md §7 — title area (app name + description),
-/// workspace (left `image_preview`, right source/target format dropdowns and
-/// the output location) and status & action area. The status text and progress
-/// bar stretch full-width in a column and the primary Convert button sits in
-/// its own row beneath them: the `ui@1` row container packs children left with
-/// no spacer or right-align primitive, so the §7 "primary button at the far
-/// right" placement is not expressible with the current surface (it belongs to
-/// the M28 layout work). Only the existing `sico:script/ui@1` surface is used;
-/// every construction step is a typed `Result[U64, Text]` and the first refusal
-/// aborts the build (fail-closed).
+/// This is the §8.5 fail-closed consumer: every step of the Convert action
+/// (`picker.open` -> `fs.read` -> `image_codec.decode_png` -> the 16-byte LE
+/// u64 header -> `image_codec.encode_png` -> `fs.write`) surfaces a typed
+/// status Text, never a trap, a hang, a partial write or a silent fallback.
 ///
-/// The Convert action stays fully typed: `fs.read` -> `image_codec.decode_png`
-/// -> the 16-byte LE u64 header -> the re-encode step, which is a **typed
-/// refusal**. `encode-png` demands U64 width/height and pure v0 offers no
-/// bytes->U64 reader nor I64->U64 cast (`sico.bytes.le_u64` /
-/// `sico.u64.from_i64`, RFC-0057, was withdrawn 2026-11-20), so no path
-/// slices the pixels, encodes or writes a file: no trap, no hang, no partial
-/// write, no silent fallback.
+/// The header is read in the **I64 view** (`sico.bytes.at` + `I64.shl` /
+/// `I64.bit_or`) and converted with `sico.u64.from_i64`. Pixels start after
+/// the 16-byte header; encoded output is size-checked before `fs.write`.
+/// The write is buffered but not atomic, so cancellation before write leaves
+/// no output while a host I/O failure during write remains a named residual.
 ///
-/// The `sico:script/path-picker@1.0.0` surface is deliberately absent: the
-/// shipped CLI runner (`sico-runner`) wires `ui@1`, the file capabilities and
-/// the pure packages but never a path-picker backend, so a component importing
-/// it cannot instantiate ("a matching implementation was not found in the
-/// linker"). The source path therefore comes from the host-provided script
-/// arguments — the same real host-value channel the gallery uses for its view
-/// argument — and no real file-selection dialog is reachable from the CLI
-/// runner.
-///
-/// The event loop runs until the window closes (WM_CLOSE -> `ui_event.closed`)
-/// so a real interactive session and the real-window capture path both exit
-/// cleanly. `select` is declared-but-not-produced on the real host surface, so
-/// the dropdowns only ever display their default first item.
+/// `ui-smoke` bounds the event loop for automation; interactive mode runs
+/// until the window closes and migrates to `wait_event` with ui@1.1.
 function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
-  match build_tree():
+  if U64.equal(sico.list.length(input.arguments), U64.literal(3)):
+    match sico.list.get(input.arguments, U64.literal(0)):
+      case ok(command):
+        if I64.equal(sico.text.compare(command, "--convert"), I64.literal(0)):
+          let direct_result = convert_arguments(input.arguments)
+          return ok(ScriptOutput(stdout: sico.text.encode(direct_result), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+        end if
+      case error(_):
+        return fail("arguments: index 0")
+    end match
+  end if
+  let bounded = is_smoke(input.arguments)
+  let mode = mode_name(input.arguments)
+  match build_tree(mode):
     case ok(handles):
-      let status = report_status(handles, "ready")
-      match sico.ui.set_text(handles.source_format, "PNG"):
-        case error(name):
-          set status = report_status(handles, sico.text.concat("set_text(source_format): ", name))
-        case ok(_):
-      end match
-      match sico.ui.set_text(handles.target_format, "PNG"):
-        case error(name):
-          set status = report_status(handles, sico.text.concat("set_text(target_format): ", name))
-        case ok(_):
-      end match
-      match sico.ui.set_progress(handles.progress, U64.literal(0), U64.literal(1)):
-        case error(name):
-          set status = report_status(handles, sico.text.concat("set_progress: ", name))
-        case ok(_):
-      end match
-      let stop = present()
-      while U64.equal(sico.text.length(stop), U64.literal(0)):
-        match sico.ui.poll_event():
+      let status = state_text(mode)
+      set status = configure_state(handles, mode)
+      set status = present(handles, status)
+      let polls = U64.literal(0)
+      while should_poll(polls, bounded):
+        match sico.ui.wait_event(U64.literal(1000)):
           case some(ev):
             match ev:
               case ui_event.click(id):
                 if U64.equal(id, handles.convert):
-                  set status = report_status(handles, do_convert(input.arguments))
+                  let result = do_convert()
+                  set status = report_status(handles, result)
                 end if
               case ui_event.select(h, i):
-                set status = report_status(handles, "select is declared-but-not-produced; the dropdown shows only its default first item")
+                if U64.equal(h, handles.target):
+                  set status = report_status(handles, "目标格式：PNG")
+                end if
               case ui_event.closed:
-                set stop = "closed"
+                break
+              case ui_event.focus(id):
+                set status = report_status(handles, status)
             end match
-            if U64.equal(sico.text.length(stop), U64.literal(0)):
-              set stop = present()
-            end if
           case none:
         end match
+        set status = present(handles, status)
+        set polls = next_poll(polls)
       end while
       return ok(ScriptOutput(stdout: sico.text.encode(status), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
     case error(name):
@@ -136,19 +124,121 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
   end match
 end function
 
-/// One Convert action, fully typed. Resolves the source path from the
-/// host-provided script arguments, reads the file, decodes the PNG and hands
-/// the dimensions to the re-encode step.
-function do_convert(args: List[Text]) returns Text:
-  match source_path(args):
+function mode_name(arguments: List[Text]) returns Text:
+  if U64.equal(sico.list.length(arguments), U64.literal(1)):
+    match sico.list.get(arguments, U64.literal(0)):
+      case ok(mode):
+        return mode
+      case error(_):
+        return "ready"
+    end match
+  end if
+  return "ready"
+end function
+
+function state_text(mode: Text) returns Text:
+  if I64.equal(sico.text.compare(mode, "empty"), I64.literal(0)):
+    return "选择图片后开始转换"
+  end if
+  if I64.equal(sico.text.compare(mode, "progress"), I64.literal(0)):
+    return "正在转换 1 / 2"
+  end if
+  if I64.equal(sico.text.compare(mode, "success"), I64.literal(0)):
+    return "成功：已保存到指定位置"
+  end if
+  if I64.equal(sico.text.compare(mode, "error"), I64.literal(0)):
+    return "错误：无法读取此文件，请检查权限后重试"
+  end if
+  if I64.equal(sico.text.compare(mode, "narrow-long-path"), I64.literal(0)):
+    return "C:/…/项目/输入图片.png"
+  end if
+  return "就绪：可以开始转换"
+end function
+
+function configure_state(handles: UiHandles, mode: Text) returns Text:
+  let status = report_status(handles, state_text(mode))
+  if I64.equal(sico.text.compare(mode, "progress"), I64.literal(0)):
+    return progress_status(handles, status, U64.literal(1))
+  end if
+  if I64.equal(sico.text.compare(mode, "success"), I64.literal(0)):
+    return progress_status(handles, status, U64.literal(2))
+  end if
+  if I64.equal(sico.text.compare(mode, "empty"), I64.literal(0)):
+    match sico.ui.set_enabled(handles.convert, false):
+      case ok(_):
+        return status
+      case error(name):
+        return name
+    end match
+  end if
+  if I64.equal(sico.text.compare(mode, "focus"), I64.literal(0)):
+    match sico.ui.set_focus(handles.convert):
+      case ok(_):
+        return status
+      case error(name):
+        return name
+    end match
+  end if
+  return status
+end function
+
+function progress_status(handles: UiHandles, status: Text, done: U64) returns Text:
+  match sico.ui.set_progress(handles.progress, done, U64.literal(2)):
+    case ok(_):
+      return status
+    case error(name):
+      return name
+  end match
+end function
+
+function present(handles: UiHandles, status: Text) returns Text:
+  match sico.ui.run():
+    case ok(_):
+      return status
+    case error(name):
+      return name
+  end match
+end function
+
+function is_smoke(arguments: List[Text]) returns Bool:
+  if U64.equal(sico.list.length(arguments), U64.literal(1)):
+    match sico.list.get(arguments, U64.literal(0)):
+      case ok(mode):
+        return I64.equal(sico.text.compare(mode, "ui-smoke"), I64.literal(0))
+      case error(_):
+        return false
+    end match
+  end if
+  return false
+end function
+
+function should_poll(polls: U64, bounded: Bool) returns Bool:
+  if bounded:
+    return U64.less_than(polls, POLL_BOUND())
+  end if
+  return true
+end function
+
+/// The bounded poll count: an automated run terminates after this many empty
+/// polls even when no window ever closes (the real-backend evidence path).
+function POLL_BOUND() returns U64:
+  return U64.literal(8)
+end function
+
+/// One Convert action, fully typed. Reads the decode payload's 16-byte LE
+/// u64 width/height header in the I64 view and hands the dimensions to the
+/// re-encode step.
+function do_convert() returns Text:
+  match sico.picker.open("Open PNG image", sico.text.split_words("*.png")):
     case ok(path):
+      if U64.equal(sico.text.length(path), U64.literal(0)):
+        return "cancelled"
+      end if
       match sico.fs.read(path):
         case ok(bytes):
           match image_codec.decode_png(bytes):
             case ok(decoded):
-              let w = le_header(decoded, U64.literal(0))
-              let h = le_header(decoded, U64.literal(8))
-              return re_encode(w, h)
+              return re_encode(decoded)
             case error(name):
               return sico.text.concat("decode: ", name)
           end match
@@ -156,32 +246,87 @@ function do_convert(args: List[Text]) returns Text:
           return sico.text.concat("read: ", name)
       end match
     case error(name):
-      return sico.text.concat("source: ", name)
+      return sico.text.concat("open: ", name)
   end match
 end function
 
-/// The source path is the host-provided first script argument; no argument is a
-/// typed refusal rather than a fabricated path.
-function source_path(args: List[Text]) returns Result[Text, Text]:
-  if U64.equal(sico.list.length(args), U64.literal(0)):
-    return error("no source path: pass a .png path as the first script argument")
-  end if
-  match sico.list.get(args, U64.literal(0)):
-    case ok(path):
-      return ok(path)
+function convert_arguments(arguments: List[Text]) returns Text:
+  match sico.list.get(arguments, U64.literal(1)):
+    case ok(input_path):
+      match sico.list.get(arguments, U64.literal(2)):
+        case ok(output_path):
+          return convert_paths(input_path, output_path)
+        case error(_):
+          return "arguments: index 2"
+      end match
     case error(_):
-      return error("no source path: the argument list could not be read")
+      return "arguments: index 1"
   end match
 end function
 
-/// After a successful decode: report the dimensions. The re-encode itself is a
-/// **typed refusal** — `encode-png` demands U64 width/height and pure v0 offers
-/// no bytes->U64 reader nor I64->U64 cast (RFC-0057 withdrawn 2026-11-20), so
-/// no path slices the pixels, encodes or writes. The output location stays
-/// unset on every path.
-function re_encode(w: I64, h: I64) returns Text:
-  let dims = sico.text.concat(sico.text.concat("decoded ", sico.i64.to_text(w)), sico.text.concat("x", sico.i64.to_text(h)))
-  return sico.text.concat(dims, " | re-encode unsupported: v0 lacks bytes->U64 and I64->U64 cast")
+function convert_paths(input_path: Text, output_path: Text) returns Text:
+  match sico.fs.read(input_path):
+    case ok(bytes):
+      match image_codec.decode_png(bytes):
+        case ok(decoded):
+          return encode_and_write(decoded, output_path)
+        case error(name):
+          return sico.text.concat("decode: ", name)
+      end match
+    case error(name):
+      return sico.text.concat("read: ", name)
+  end match
+end function
+
+function re_encode(decoded: Bytes) returns Text:
+  match sico.picker.save("保存重编码 PNG", "re-encoded.png", sico.text.split_words("*.png")):
+    case ok(save_path):
+      if U64.equal(sico.text.length(save_path), U64.literal(0)):
+        return "cancelled"
+      end if
+      return encode_and_write(decoded, save_path)
+    case error(name):
+      return sico.text.concat("save: ", name)
+  end match
+end function
+
+function encode_and_write(decoded: Bytes, save_path: Text) returns Text:
+  let w = le_header(decoded, U64.literal(0))
+  let h = le_header(decoded, U64.literal(8))
+  let width = sico.u64.from_i64(w)
+  let height = sico.u64.from_i64(h)
+  match sico.bytes.slice(decoded, U64.literal(16), sub_u64(sico.bytes.length(decoded), U64.literal(16))):
+    case ok(pixels):
+      match image_codec.encode_png(pixels, width, height):
+        case ok(encoded):
+          if U64.less_than(sico.bytes.length(encoded), U64.literal(8388609)):
+            return write_encoded(save_path, encoded)
+          end if
+          return "write: encoded output exceeds 8 MiB"
+        case error(name):
+          return sico.text.concat("encode: ", name)
+      end match
+    case error(_):
+      return "slice: decoded payload bounds"
+  end match
+end function
+
+function write_encoded(save_path: Text, encoded: Bytes) returns Text:
+  match sico.fs.write(save_path, encoded):
+    case ok(_):
+      return sico.text.concat("saved: ", save_path)
+    case error(name):
+      return sico.text.concat("write: ", name)
+  end match
+end function
+
+function sub_u64(a: U64, b: U64) returns U64:
+  match U64.checked_sub(a, b):
+    case ok(difference):
+      return difference
+    case error(_):
+      return U64.literal(0)
+  end match
 end function
 
 /// Saturated (fail-closed) U64 add: an overflow clamps to `a` rather than
@@ -210,83 +355,37 @@ function le_header(data: Bytes, base: U64) returns I64:
   return acc
 end function
 
-/// Source format options. The committed `image_codec` core is PNG-only (JPEG is
-/// the external repin door E2), so PNG is the only honest option and the
-/// default — and only displayed — item.
-function source_format_options() returns List[Text]:
-  return sico.text.split_lines("PNG")
+function detail_text(mode: Text) returns Text:
+  if I64.equal(sico.text.compare(mode, "narrow-long-path"), I64.literal(0)):
+    return "完整路径：C:/Users/example/Pictures/项目/2026/原始图片/输入图片.png"
+  end if
+  return "源格式：PNG    目标格式：PNG"
 end function
 
-/// Target format options: the same single honest option.
-function target_format_options() returns List[Text]:
-  return sico.text.split_lines("PNG")
-end function
-
-/// Builds the DESIGN.md §7 window tree. Every step is a typed
-/// `Result[U64, Text]`; the first refusal surfaces as the function's error
-/// Text.
-function build_tree() returns Result[UiHandles, Text]:
-  match sico.ui.window("Sico PNG Converter", I64.literal(512), I64.literal(456)):
+/// Builds the window tree. Every step is a typed `Result[U64, Text]`; the
+/// first refusal surfaces as the function's error Text.
+function build_tree(mode: Text) returns Result[UiHandles, Text]:
+  match sico.ui.window("Sico Prism 图片转换", I64.literal(880), I64.literal(560)):
     case ok(window):
       match sico.ui.column(window):
-        case ok(root):
-          match sico.ui.text(root, "Sico PNG Converter"):
-            case ok(_title):
-              match sico.ui.text(root, "PNG 图片重编码 · 选择源与目标格式 · 令牌 prism-v1"):
-                case ok(_subtitle):
-                  match sico.ui.row(root):
-                    case ok(workspace):
-                      match sico.ui.image_preview(workspace, U64.literal(360), U64.literal(240)):
+        case ok(column):
+          match sico.ui.text(column, "Sico Prism 图片转换"):
+            case ok(_):
+              match sico.ui.text(column, "选择 PNG 图片，重编码并保存到指定位置"):
+                case ok(_):
+                  match sico.ui.dropdown(column, sico.text.split_words("PNG")):
+                    case ok(target):
+                      match sico.ui.image_preview(column, U64.literal(320), U64.literal(256)):
                         case ok(preview):
-                          match sico.ui.column(workspace):
-                            case ok(right):
-                              match sico.ui.text(right, "源格式"):
-                                case ok(_source_label):
-                                  match sico.ui.dropdown(right, source_format_options()):
-                                    case ok(source_format):
-                                      match sico.ui.text(right, "目标格式"):
-                                        case ok(_target_label):
-                                          match sico.ui.dropdown(right, target_format_options()):
-                                            case ok(target_format):
-                                              match sico.ui.text(right, "输出位置"):
-                                                case ok(_output_label):
-                                                  match sico.ui.text(right, "未选择"):
-                                                    case ok(output_location):
-                                                      match sico.ui.column(root):
-                                                        case ok(actions):
-                                                          match sico.ui.text(actions, "ready"):
-                                                            case ok(status):
-                                                              match sico.ui.progress(actions):
-                                                                case ok(progress):
-                                                                  match sico.ui.row(actions):
-                                                                    case ok(button_row):
-                                                                      match sico.ui.button(button_row, "Convert"):
-                                                                        case ok(convert):
-                                                                          return ok(UiHandles(status: status, convert: convert, progress: progress, preview: preview, source_format: source_format, target_format: target_format, output_location: output_location))
-                                                                        case error(name):
-                                                                          return error(name)
-                                                                      end match
-                                                                    case error(name):
-                                                                      return error(name)
-                                                                  end match
-                                                                case error(name):
-                                                                  return error(name)
-                                                              end match
-                                                            case error(name):
-                                                              return error(name)
-                                                          end match
-                                                        case error(name):
-                                                          return error(name)
-                                                      end match
-                                                    case error(name):
-                                                      return error(name)
-                                                  end match
-                                                case error(name):
-                                                  return error(name)
-                                              end match
-                                            case error(name):
-                                              return error(name)
-                                          end match
+                          match sico.ui.text(column, detail_text(mode)):
+                            case ok(_):
+                              match sico.ui.text(column, state_text(mode)):
+                                case ok(status):
+                                  match sico.ui.progress(column):
+                                    case ok(progress):
+                                      match sico.ui.button_role(column, "开始转换", ui_role.primary):
+                                        case ok(convert):
+                                          return ok(UiHandles(status: status, convert: convert, progress: progress, preview: preview, target: target))
                                         case error(name):
                                           return error(name)
                                       end match
@@ -330,14 +429,13 @@ function report_status(handles: UiHandles, message: Text) returns Text:
   end match
 end function
 
-/// Presents one frame; a frame is a pure function of UI state (ADR-0018 §3).
-/// Returns the empty Text on success and the typed error Text on refusal.
-function present() returns Text:
-  match sico.ui.run():
-    case ok(_):
-      return ""
-    case error(name):
-      return name
+/// The next poll counter (bounded; overflow clamps to the bound).
+function next_poll(polls: U64) returns U64:
+  match U64.checked_add(polls, U64.literal(1)):
+    case ok(next):
+      return next
+    case error(_):
+      return U64.literal(8)
   end match
 end function
 

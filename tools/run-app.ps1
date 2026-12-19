@@ -70,6 +70,40 @@ if ([string]::IsNullOrWhiteSpace($SicoRoot)) {
 }
 $sicoRootPath = (Resolve-Path -LiteralPath $SicoRoot).Path
 
+function Get-SicoHead {
+    if (-not (Test-Path -LiteralPath (Join-Path $sicoRootPath '.git'))) { return 'unknown' }
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if (-not $git) { return 'unknown' }
+    $head = @(& $git.Source -C $sicoRootPath rev-parse HEAD 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $head.Count -ne 1) { return 'unknown' }
+    return [string]$head[0]
+}
+
+function Write-BinaryIdentity {
+    param([string]$Name, [string]$Path, [string]$Head)
+    $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Output ("SICO_PRISM_BINARY name={0} path={1} sha256={2} sico_head={3}" -f $Name, $Path, $hash, $Head)
+}
+
+function Assert-FreshBinary {
+    param([string]$Name, [string]$Path, [string[]]$SourceRoots)
+    $binaryTime = (Get-Item -LiteralPath $Path).LastWriteTimeUtc
+    $latestSource = $null
+    foreach ($sourceRoot in $SourceRoots) {
+        if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container)) { continue }
+        $candidate = Get-ChildItem -LiteralPath $sourceRoot -Recurse -File -Include '*.rs', '*.toml' |
+            Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+        if ($candidate -and (-not $latestSource -or $candidate.LastWriteTimeUtc -gt $latestSource.LastWriteTimeUtc)) {
+            $latestSource = $candidate
+        }
+    }
+    if ($latestSource -and $binaryTime -lt $latestSource.LastWriteTimeUtc) {
+        throw ("STALE_BINARY name={0} binary={1} binary_utc={2:o} source={3} source_utc={4:o}; rebuild the sibling tool before collecting evidence" -f
+            $Name, $Path, $binaryTime, $latestSource.FullName, $latestSource.LastWriteTimeUtc)
+    }
+}
+
+$sicoHead = Get-SicoHead
 $sicoExe = Join-Path $sicoRootPath 'target\release\sico.exe'
 if (-not (Test-Path -LiteralPath $sicoExe)) {
     $sicoExe = Join-Path $sicoRootPath 'target\debug\sico.exe'
@@ -77,6 +111,8 @@ if (-not (Test-Path -LiteralPath $sicoExe)) {
 if (-not (Test-Path -LiteralPath $sicoExe)) {
     throw "sico.exe not found under '$sicoRootPath\target\{release,debug}'. Build sico-cli first."
 }
+Assert-FreshBinary -Name 'sico' -Path $sicoExe -SourceRoots @((Join-Path $sicoRootPath 'crates'))
+Write-BinaryIdentity -Name 'sico' -Path $sicoExe -Head $sicoHead
 
 $appDir = Join-Path $prismRoot "apps\$App"
 $srcPath = Join-Path $appDir "$App.sico"
@@ -110,6 +146,12 @@ if (-not (Test-Path -LiteralPath $runnerExe)) {
 if (-not (Test-Path -LiteralPath $runnerExe)) {
     throw "sico-runner.exe not found under '$sicoRootPath\runner\sico-runner\target\{debug,release}'."
 }
+Assert-FreshBinary -Name 'sico-runner' -Path $runnerExe -SourceRoots @(
+    (Join-Path $sicoRootPath 'runner\sico-runner\src'),
+    (Join-Path $sicoRootPath 'runner\sico-runner\Cargo.toml'),
+    (Join-Path $sicoRootPath 'crates\sico-ui-renderer-d2d\src')
+)
+Write-BinaryIdentity -Name 'sico-runner' -Path $runnerExe -Head $sicoHead
 
 # Apps that declare `use pkg ... version N` need the runner to receive the
 # package's inner component via --package (the runner compiles raw component
@@ -175,39 +217,47 @@ public static class SicoPrismWindowShow {
 '@
 }
 
-$argList = @('--json', '--grant-ui', '--fuel', "$Fuel") + $packageArgs + @($wasmPath)
+$argList = @('--json', '--grant-ui', '--fuel', "$Fuel") + $packageArgs
+if ($App -eq 'converter') {
+    $argList += @('--picker', '--fs-read-root', $appDir, '--fs-write-root', $appDir)
+}
+$argList += $wasmPath
 if (-not [string]::IsNullOrWhiteSpace($Mode)) {
     $argList += @('--', $Mode)
 }
 
-# Start-Process on Windows receives a single command line string. Passing an
-# array makes PowerShell 5.1 join tokens with spaces but does NOT quote paths
-# containing spaces, so `...\Sico Prism\...` is split and the runner tries to
-# read a directory (os error 5). Quote every token explicitly; -- separated
-# values (app arguments) are quoted too so a path argument stays one token.
 $quotedArgs = ($argList | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
-
 Write-Output ("Running {0} via {1} (fuel={2}{3}) ..." -f $wasmPath, $runnerExe, $Fuel, $(if ($packageArgs.Count -gt 0) { ', package extracted' } else { '' }))
+if ($NoShow) {
+    try {
+        & $runnerExe @argList
+        exit $LASTEXITCODE
+    }
+    finally {
+        if ($extractedPkg) { Remove-Item -LiteralPath $extractedPkg -ErrorAction SilentlyContinue }
+    }
+}
+
 $emptyIn = Join-Path $env:TEMP ("sico_empty_stdin_{0}.tmp" -f $PID)
 [System.IO.File]::WriteAllBytes($emptyIn, [byte[]]@())
 try {
     $proc = Start-Process -FilePath $runnerExe -ArgumentList $quotedArgs -RedirectStandardInput $emptyIn -PassThru -NoNewWindow
-    if (-not $NoShow) {
-        $shown = $false
-        for ($i = 0; $i -lt 50; $i++) {
-            if ($proc.HasExited) { break }
-            if ([SicoPrismWindowShow]::ShowByPid([uint32]$proc.Id)) {
-                $shown = $true
-                break
-            }
-            Start-Sleep -Milliseconds 100
+    $processHandle = $proc.Handle
+    if (-not $processHandle) { throw 'runner process handle was unavailable; cannot guarantee a readable exit code' }
+    $shown = $false
+    for ($i = 0; $i -lt 50; $i++) {
+        if ($proc.HasExited) { break }
+        if ([SicoPrismWindowShow]::ShowByPid([uint32]$proc.Id)) {
+            $shown = $true
+            break
         }
-        if ($shown) {
-            Write-Output ("Window shown (PID={0}). Close the window to exit." -f $proc.Id)
-        }
+        Start-Sleep -Milliseconds 100
     }
+    if ($shown) { Write-Output ("Window shown (PID={0}). Close the window to exit." -f $proc.Id) }
     $proc.WaitForExit()
-    exit $proc.ExitCode
+    $runnerExit = $proc.ExitCode
+    if ($null -eq $runnerExit) { throw 'runner process exited without a readable exit code' }
+    exit $runnerExit
 }
 finally {
     Remove-Item -LiteralPath $emptyIn -ErrorAction SilentlyContinue

@@ -37,12 +37,17 @@
   Evidence level: runtime-verified real-window screenshot. The window is the
   runner's own OS window; only its visibility is changed by this tool.
 #>
+[CmdletBinding()]
 param(
     [int]$ProcessId = 0,
     [string]$Title = "Sico Prism",
     [string]$WindowTitleExact = "",
     [string]$Out = "",
-    [int]$DelayMs = 900
+    [int]$DelayMs = 900,
+    [int]$ExpectedWidth = 0,
+    [int]$ExpectedHeight = 0,
+    [int]$ClickX = -1,
+    [int]$ClickY = -1
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,6 +81,7 @@ public static class Win32Show {
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
 
@@ -127,10 +133,18 @@ public static class Win32Show {
     return list;
   }
 
+  public static Found Refresh(IntPtr h) {
+    var f = new Found(); f.H = h;
+    if (!GetClientRect(h, out f.Client)) throw new Exception("GetClientRect failed");
+    f.Origin = new POINT { X = f.Client.Left, Y = f.Client.Top };
+    if (!ClientToScreen(h, ref f.Origin)) throw new Exception("ClientToScreen failed");
+    f.Area = (long)(f.Client.Right - f.Client.Left) * (f.Client.Bottom - f.Client.Top);
+    return f;
+  }
+
   public static void ShowAndPaint(IntPtr h) {
     ShowWindow(h, 5); // SW_SHOW
     SetForegroundWindow(h);
-    SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040); // HWND_TOPMOST, NOMOVE|NOSIZE|SHOWWINDOW
     BringWindowToTop(h);
     PostMessage(h, 0x000F, IntPtr.Zero, IntPtr.Zero); // WM_PAINT
   }
@@ -155,35 +169,69 @@ if ($foundWindows.Count -eq 0) {
 Write-Verbose "Matched $($foundWindows.Count) window(s); using the largest:"
 $foundWindows | ForEach-Object { Write-Verbose ("  handle={0}  area={1}  '{2}'" -f $_.H.ToInt64(), $_.Area, $_.Title) }
 
+function Capture-PngBytes {
+    param([IntPtr]$Handle, [int]$Width, [int]$Height)
+    $bmp = New-Object System.Drawing.Bitmap($Width, $Height)
+    try {
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        try {
+            $hdc = $g.GetHdc()
+            try {
+                $ok = [Win32Show]::Print($Handle, $hdc)
+            } finally {
+                $g.ReleaseHdc($hdc)
+            }
+        } finally {
+            $g.Dispose()
+        }
+        if (-not $ok) { throw "PrintWindow failed for handle $($Handle.ToInt64())" }
+        $stream = New-Object System.IO.MemoryStream
+        try {
+            $bmp.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+            return $stream.ToArray()
+        } finally {
+            $stream.Dispose()
+        }
+    } finally {
+        $bmp.Dispose()
+    }
+}
+
 $w = $foundWindows[0]
 [Win32Show]::ShowAndPaint($w.H)
+if ($ClickX -ge 0 -and $ClickY -ge 0) {
+    $lParam = [IntPtr](($ClickY -band 0xFFFF) * 0x10000 + ($ClickX -band 0xFFFF))
+    [Win32Show]::PostMessage($w.H, 0x0201, [IntPtr]::Zero, $lParam) | Out-Null
+}
 [System.Threading.Thread]::Sleep($DelayMs)
+$w = [Win32Show]::Refresh($w.H)
 
 $cw = $w.Client.Right - $w.Client.Left
 $ch = $w.Client.Bottom - $w.Client.Top
 if ($cw -le 0 -or $ch -le 0) { throw "Client rect is empty for window handle $($w.H.ToInt64())" }
+if ($ExpectedWidth -gt 0 -and $cw -ne $ExpectedWidth) {
+    throw "Captured width $cw does not match declared width $ExpectedWidth"
+}
+if ($ExpectedHeight -gt 0 -and $ch -ne $ExpectedHeight) {
+    throw "Captured height $ch does not match declared height $ExpectedHeight"
+}
+$dpi = [Win32Show]::GetDpiForWindow($w.H)
+if ($dpi -eq 0) { throw 'GetDpiForWindow failed' }
 
-$bmp = New-Object System.Drawing.Bitmap($cw, $ch)
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$ok = $false
+$first = Capture-PngBytes -Handle $w.H -Width $cw -Height $ch
+$second = Capture-PngBytes -Handle $w.H -Width $cw -Height $ch
+$sha = [System.Security.Cryptography.SHA256]::Create()
 try {
-    $hdc = $g.GetHdc()
-    try {
-        $ok = [Win32Show]::Print($w.H, $hdc)
-    } finally {
-        $g.ReleaseHdc($hdc)
-    }
+    $firstHash = [BitConverter]::ToString($sha.ComputeHash($first)).Replace('-', '').ToLowerInvariant()
+    $secondHash = [BitConverter]::ToString($sha.ComputeHash($second)).Replace('-', '').ToLowerInvariant()
 } finally {
-    $g.Dispose()
+    $sha.Dispose()
 }
-if (-not $ok) {
-    $bmp.Dispose()
-    throw "PrintWindow failed for handle $($w.H.ToInt64())"
+$repeatMatch = $firstHash -ceq $secondHash
+if (-not $repeatMatch) {
+    throw "Two captures of the same state differed: $firstHash vs $secondHash"
 }
-try {
-    $savePath = [System.IO.Path]::GetFullPath($Out)
-    $bmp.Save($savePath, [System.Drawing.Imaging.ImageFormat]::Png)
-    Write-Output ("saved {0} {1}x{2} (PrintWindow)" -f $Out, $cw, $ch)
-} finally {
-    $bmp.Dispose()
-}
+$savePath = [System.IO.Path]::GetFullPath($Out)
+[System.IO.File]::WriteAllBytes($savePath, $first)
+Write-Output ("saved {0} {1}x{2} (PrintWindow) dpi={3} repeat_match=true sha256={4}" -f
+    $Out, $cw, $ch, $dpi, $firstHash)

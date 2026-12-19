@@ -17,7 +17,8 @@
 [CmdletBinding()]
 param(
     [string]$SicoRoot = '',
-    [string]$OutDir = ''
+    [string]$OutDir = '',
+    [string]$Toolchain = '1.100.0-x86_64-pc-windows-gnu'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,15 +42,19 @@ if (-not (Test-Path -LiteralPath $cargo)) {
     $cargo = $cmd.Source
 }
 
-$env:RUSTUP_TOOLCHAIN = '1.100.0-x86_64-pc-windows-gnu'
+if ([string]::IsNullOrWhiteSpace($Toolchain)) { throw 'Toolchain must not be empty' }
+$env:RUSTUP_TOOLCHAIN = $Toolchain
+$sourceDir = Join-Path $sicoRootPath 'target\prism-v1'
+New-Item -ItemType Directory -Force -Path $sourceDir | Out-Null
+Get-ChildItem -LiteralPath $sourceDir -Filter '*.bgra' -File | Remove-Item -Force
 
 Push-Location $sicoRootPath
 $prevEap = $ErrorActionPreference
 try {
     $ErrorActionPreference = 'Continue'
-    $first = @(& $cargo run -q -p sico-ui-renderer-d2d --example frame_digest --locked --offline 2>$null)
+    $first = @(& $cargo run -q -p sico-ui-renderer-d2d --example frame_digest --locked --offline)
     if ($LASTEXITCODE -ne 0) { throw "frame_digest run #1 failed (exit=$LASTEXITCODE)" }
-    $second = @(& $cargo run -q -p sico-ui-renderer-d2d --example frame_digest --locked --offline 2>$null)
+    $second = @(& $cargo run -q -p sico-ui-renderer-d2d --example frame_digest --locked --offline)
     if ($LASTEXITCODE -ne 0) { throw "frame_digest run #2 failed (exit=$LASTEXITCODE)" }
 }
 finally {
@@ -66,10 +71,15 @@ if ($diff) {
 Write-Output 'CROSS_PROCESS_FRAME_DIGEST_OK'
 $first | ForEach-Object { Write-Output ("  " + $_) }
 
-$sourceDir = Join-Path $sicoRootPath 'target\prism-v1'
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $bgraFiles = @(Get-ChildItem -LiteralPath $sourceDir -Filter '*.bgra')
 if ($bgraFiles.Count -eq 0) { throw "No .bgra frames found in $sourceDir" }
+$expectedDigests = @{}
+foreach ($line in $first) {
+    if ($line -match '^(\S+) (\d+)x(\d+) ([0-9a-f]{64})$') {
+        $expectedDigests["$($Matches[1])-$($Matches[2])x$($Matches[3])"] = $Matches[4]
+    }
+}
 
 foreach ($file in $bgraFiles) {
     if ($file.BaseName -notmatch '^(.*)-(\d+)x(\d+)$') {
@@ -81,6 +91,13 @@ foreach ($file in $bgraFiles) {
     if ($bytes.Length -ne $width * $height * 4) {
         throw "Unexpected byte length for $($file.Name): $($bytes.Length)"
     }
+    $expectedDigest = $expectedDigests[$file.BaseName]
+    if (-not $expectedDigest) { throw "frame_digest did not declare $($file.BaseName)" }
+    $actualDigest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualDigest -cne $expectedDigest) {
+        throw "BGRA digest mismatch for $($file.Name): expected $expectedDigest actual $actualDigest"
+    }
+    Write-Output "BGRA_DIGEST_OK file=$($file.Name) sha256=$actualDigest"
     $bitmap = [System.Drawing.Bitmap]::new($width, $height, [System.Drawing.Imaging.PixelFormat]::Format32bppPArgb)
     try {
         $rect = [System.Drawing.Rectangle]::new(0, 0, $width, $height)

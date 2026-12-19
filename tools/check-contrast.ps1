@@ -41,7 +41,16 @@ $pairs = @(
     @{ Name = 'accent / background';         Fg = '#007C83'; Bg = '#F5F4F0'; Expected =  4.53; Min = 4.5 },
     @{ Name = 'warning / background';        Fg = '#8A4B00'; Bg = '#F5F4F0'; Expected =  6.18; Min = 4.5 },
     @{ Name = 'error / background';          Fg = '#B3261E'; Bg = '#F5F4F0'; Expected =  5.94; Min = 4.5 },
-    @{ Name = 'success / background';        Fg = '#237A57'; Bg = '#F5F4F0'; Expected =  4.78; Min = 4.5 }
+    @{ Name = 'success / background';        Fg = '#237A57'; Bg = '#F5F4F0'; Expected =  4.78; Min = 4.5 },
+    @{ Name = 'border / background (decorative)'; Fg = '#C9CDD0'; Bg = '#F5F4F0'; Expected = 1.45; Min = 1.0 },
+    @{ Name = 'border / surface (decorative)'; Fg = '#C9CDD0'; Bg = '#FFFFFF'; Expected = 1.60; Min = 1.0 },
+    @{ Name = 'surface / background (decorative)'; Fg = '#FFFFFF'; Bg = '#F5F4F0'; Expected = 1.10; Min = 1.0 },
+    @{ Name = 'accent-highlight / background (decorative)'; Fg = '#18B7B0'; Bg = '#F5F4F0'; Expected = 2.26; Min = 1.0 },
+    @{ Name = 'on-accent / accent-hover';      Fg = '#FFFFFF'; Bg = '#006A70'; Expected = 6.37; Min = 4.5 },
+    @{ Name = 'on-accent / accent-pressed';    Fg = '#FFFFFF'; Bg = '#00585E'; Expected = 8.21; Min = 4.5 },
+    @{ Name = 'text-secondary / surface-subtle'; Fg = '#56616C'; Bg = '#ECEBE6'; Expected = 5.30; Min = 4.5 },
+    @{ Name = 'border-strong / background';    Fg = '#858B91'; Bg = '#F5F4F0'; Expected = 3.13; Min = 3.0 },
+    @{ Name = 'border-strong / surface';       Fg = '#858B91'; Bg = '#FFFFFF'; Expected = 3.44; Min = 3.0 }
 )
 
 $failed = 0
@@ -56,4 +65,4 @@ foreach ($p in $pairs) {
 if ($failed -gt 0) {
     throw "Contrast verification failed ($failed pair(s))."
 }
-Write-Output 'PRISM_CONTRAST_OK pairs=7'
+Write-Output "PRISM_CONTRAST_OK pairs=$($pairs.Count) boundary_min=3.0 forbidden_text=accent/surface-subtle"
