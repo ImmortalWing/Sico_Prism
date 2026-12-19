@@ -25,6 +25,7 @@ enum ui_event:
   case click(id: U64)
   case select(handle: U64, index: U64)
   case closed
+  case focus(id: U64)
 end enum
 
 record GalleryHandles:
@@ -600,7 +601,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
       let status = sync_view(h, mode, done, actions)
       let stop = present()
       while U64.equal(sico.text.length(stop), U64.literal(0)):
-        match sico.ui.poll_event():
+        match sico.ui.wait_event(U64.literal(1000)):
           case some(event):
             match event:
               case ui_event.click(id):
@@ -650,6 +651,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                 end if
               case ui_event.closed:
                 set stop = "closed"
+              case ui_event.focus(_):
             end match
             if U64.equal(sico.text.length(stop), U64.literal(0)):
               set stop = present()
