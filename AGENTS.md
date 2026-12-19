@@ -1,6 +1,6 @@
 # Sico Prism 执行与验收约束
 
-开始先读 `DESIGN.md`、`STEPS.md`、`../sico/AGENTS.md` 和 `sico-m24-win32-ui`。修改两仓库前先运行 `git status --short`，保留既有改动；未经明确要求不 commit/push/发布/安装/授权。
+按需阅读：涉及设计参数/令牌读 `DESIGN.md`，涉及阶段状态/验收项读 `STEPS.md`，涉及主仓规则读 `../sico/AGENTS.md`，涉及 Direct2D/Win32 后端或 UI 测试读 `sico-m24-win32-ui`。首次修改某仓库前运行 `git status --short`，保留既有改动；未经明确要求不 commit/push/发布/安装/授予宿主或外部权限。
 
 ## 目标
 
@@ -16,7 +16,7 @@
 - 哈希变化必须有合同依据、真实输出和目视审核。`internal-fixture` 与 `clean-room-consumer` 分开报告。
 - 新行为先写失败测试；无关既有失败只登记，不顺手扩 scope。
 
-## 完成条件
+## 完成条件（Prism v1 完整交付验收门）
 
 1. converter/gallery 的 ui@1.1 迁移和受影响布局/命中/帧/事件语料通过。
 2. 转换器完整 PNG 流程使用真实源码、包、runner、后端和能力边界；九类 fail-closed 用例通过。
@@ -24,9 +24,9 @@
 4. 前六张有离线确定性证据；focus/dropdown 有固定 DPI、关闭动效、两次一致交互抓帧。
 5. 每张 PNG 经图像读取目视检查，无重叠、意外裁切、错误换行、通道颠倒、焦点不可见或状态不清。
 6. README 记录尺寸、状态、生成命令、SHA-256、证据主机、DPI、工具链和二进制身份。
-7. 规定验证全部通过且无 `ENV_LIMIT`；残余和外部依赖明确登记。
+7. 本次改动相关验证全部通过且无 `ENV_LIMIT`；无关既有失败与外部依赖按上文登记。
 
-## 验证
+## 验证（全量验收矩阵；日常窄改动仅跑受影响范围）
 
 主仓库运行：
 
@@ -49,7 +49,7 @@ Prism 运行：
 .\tools\check-contrast.ps1
 ```
 
-`-Scope ui` 只含主仓库五套基础测试；`verify-converter.ps1` 单列为 `clean-room-consumer`，不冒充其子项。
+`-Scope ui` 只含主仓库五套基础测试；`verify-converter.ps1` 单列为 `clean-room-consumer`，不冒充其子项。本地验证脚本使用隔离/临时夹具，无外部发布或凭据副作用；可在任务范围内直接运行、修复本次改动引入的失败并重跑受影响测试，无需逐步请求确认。
 
 ## 最终报告
 

@@ -5,7 +5,7 @@
 ## 已完成
 
 1. **Prism 基线**：prism 令牌、图片预览、converter/gallery 迁移。
-2. **2a 工具**：修复退出码、package/picker/fs 参数、陈旧二进制拒绝；抓帧校验尺寸/DPI/双抓哈希，导出清理陈旧 BGRA。
+2. **2a 工具**：修复退出码、package/picker/fs 参数、陈旧二进制拒绝与显式 `--show-window`；抓帧校验尺寸/DPI/双抓哈希，导出清理陈旧 BGRA。
 3. **转换器**：现有数值/字节原语完成 PNG→PNG；880×560 中文布局、`ui-smoke`、run-until-closed；RFC-0057 保持 withdrawn。
 4. **ui@1.1 迁移**：primary `button_role`、四事件、`wait_event`；九类 fail-closed 用例通过。
 5. **设计合同**：`prism-v1.1`、16 色 parity、16 组对比度和强交互边界。

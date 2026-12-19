@@ -88,12 +88,16 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
     end match
   end if
   let bounded = is_smoke(input.arguments)
+  let dump_only = is_dump(input.arguments)
   let mode = mode_name(input.arguments)
   match build_tree(mode):
     case ok(handles):
       let status = state_text(mode)
       set status = configure_state(handles, mode)
       set status = present(handles, status)
+      if dump_only:
+        return ok(ScriptOutput(stdout: sico.text.encode(status), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+      end if
       let polls = U64.literal(0)
       while should_poll(polls, bounded):
         match sico.ui.wait_event(U64.literal(1000)):
@@ -133,7 +137,27 @@ function mode_name(arguments: List[Text]) returns Text:
         return "ready"
     end match
   end if
+  if U64.equal(sico.list.length(arguments), U64.literal(2)):
+    match sico.list.get(arguments, U64.literal(1)):
+      case ok(mode):
+        return mode
+      case error(_):
+        return "ready"
+    end match
+  end if
   return "ready"
+end function
+
+function is_dump(arguments: List[Text]) returns Bool:
+  if U64.equal(sico.list.length(arguments), U64.literal(2)):
+    match sico.list.get(arguments, U64.literal(0)):
+      case ok(flag):
+        return I64.equal(sico.text.compare(flag, "--dump"), I64.literal(0))
+      case error(_):
+        return false
+    end match
+  end if
+  return false
 end function
 
 function state_text(mode: Text) returns Text:

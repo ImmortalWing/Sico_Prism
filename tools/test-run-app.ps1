@@ -102,7 +102,18 @@ public static class RunnerFixture {
     if ($runnerArgs -notcontains '--fs-read-root' -or $runnerArgs -notcontains '--fs-write-root') {
         throw "converter filesystem grants missing: $($runnerArgs -join ' ')"
     }
+    if ($runnerArgs -contains '--show-window') {
+        throw "headless launch unexpectedly requested a visible window: $($runnerArgs -join ' ')"
+    }
     Write-Output '[PASS] converter package and filesystem arguments'
+
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $runApp -App converter -SicoRoot $sicoRoot | Out-Null
+    Assert-Equal -Expected 0 -Actual $LASTEXITCODE -Name 'interactive fixture launch'
+    $interactiveArgs = @(Get-Content -LiteralPath $argsPath)
+    if ($interactiveArgs -notcontains '--show-window') {
+        throw "interactive launch did not request explicit window visibility: $($interactiveArgs -join ' ')"
+    }
+    Write-Output '[PASS] explicit interactive window visibility'
 
     $runnerSourceDir = Join-Path $sicoRoot 'runner\sico-runner\src'
     New-Item -ItemType Directory -Force -Path $runnerSourceDir | Out-Null
