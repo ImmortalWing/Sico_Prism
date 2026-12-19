@@ -1,11 +1,15 @@
 # Sico Prism 设计文档
 
-> 版本：v0.1（设计提案）
-> 日期：2026-12-14
+> 版本：v0.2（设计提案）
+> 日期：2026-12-14 · 2026-12-17 修订
 > 产品名：**Sico Prism**
 > 简称：**Prism**
 > 英文标语：**Code in. Interface out.**
 > 中文标语：**让代码，清晰成面。**
+
+> **v0.2 变更摘要**：新增 [§13 设计演进：控件对标 Ant Design 与毛玻璃特效主题](#13-设计演进控件对标-ant-design-与毛玻璃特效主题提案)。它定义下一阶段的**目标设计语言**，不修改 §3–§5 的 `prism-v1` 冻结令牌、§3.2 对比度基线、帧语料与参考帧。
+>
+> **版本边界（务必先读）**：§1–§12 描述的 `prism-v1` 是**已实现、已冻结、有真实窗口证据**的基线；§13 是**设计提案，尚未实现**。落地 §13 必须先经 ADR/RFC 受理与 STEP 取号，引入新令牌版本 `prism-v2-glass`，补齐渲染器透明度与背景模糊能力，并重冻结语料与参考帧。不得把提案写成已交付能力。
 
 ## 1. 产品定义
 
@@ -24,7 +28,7 @@ Sico Prism 是 Sico 原生桌面 UI 的视觉语言与组件设计体系。名�
 ### 1.2 首版体验范围
 
 - 单窗口桌面工具。
-- 文本、按钮、下拉框、图片预览、进度条。
+- 文本、按钮、下拉框、图片预览、进度条。控件种类向 Ant Design 的通用组件靠拢，扩展目录见 §13.2。
 - 横向与纵向组合布局。
 - 默认、悬停、按下、键盘焦点、禁用、处理中、成功和失败状态的视觉规范。
 - 以 GUI 格式转换器作为首个参考界面。
@@ -174,6 +178,7 @@ Sico Prism 是 Sico 原生桌面 UI 的视觉语言与组件设计体系。名�
 - 浮层可使用轻量、单向、低透明度的阴影；普通内容卡片不使用阴影。
 - 图标采用 16px 和 20px 两档、1.5px 统一笔画、圆角端点。
 - 图像预览使用中性棋盘或纯色底，保持图片本身是视觉中心。
+- 毛玻璃质感属于下一版本的特效主题（§13.4），不是 `prism-v1` 已实现能力；在当前基线中不得假定透明度或背景模糊可用。
 
 ## 6. 组件规范
 
@@ -302,3 +307,135 @@ Prism 的视觉实现沿用 Sico 的既有分层：
 ## 12. 后续方向
 
 首版稳定后，再按真实应用需求评估深色主题、高对比主题、更多控件、触摸密度和跨平台渲染。每个方向单独定义令牌版本、能力合同和验证语料。
+
+下一阶段的两个明确方向已写入 [§13](#13-设计演进控件对标-ant-design-与毛玻璃特效主题提案)：控件种类与样式对标 Ant Design，控件特效主题为毛玻璃。两者共同构成一个待受理的新令牌版本 `prism-v2-glass`，在当前 `prism-v1` 基线之外单独治理、验证与冻结。
+
+---
+
+## 13. 设计演进：控件对标 Ant Design 与毛玻璃特效主题（提案）
+
+> **状态：设计提案，未实现。** 本节定义下一阶段的目标设计语言。它**不修改** §3–§5 的 `prism-v1` 冻结令牌、§3.2 的对比度基线和已登记的参考帧。所有数值落地前必须完成 ADR/RFC 受理、STEP 取号、渲染器能力实现、语料重冻结与参考帧重导出；未满足这些前置条件之前，本节任何内容都不得计为已交付能力。
+
+### 13.1 目标与边界
+
+- **控件体系对标 Ant Design**：以 Ant Design 5.x 的组件分类、尺寸档位、状态模型和交互契约为参照，扩展 Prism 的控件目录与样式规则。
+- **特效主题为毛玻璃（glassmorphism）**：以半透明表面、背景模糊、边缘高光和分层阴影表达表面层级。
+- **保留 Prism 品牌**：青色主色、暖纸背景与棱镜标志不变；对标对象是**控件种类、样式规则与交互语义**，不是把 Prism 换成 Ant Design 的默认蓝色主题。Ant Design 默认值作为校准参考，不直接照搬色值。
+- **新令牌版本**：本节目标统一登记为 `prism-v2-glass`。它是与 `prism-v1` 并列的新版本，不覆盖、不静默改写基线令牌。
+
+### 13.2 控件种类对标 Ant Design
+
+Ant Design 按「通用 / 布局 / 导航 / 数据录入 / 数据展示 / 反馈 / 其他」分类。下表给出 Prism 目标目录与当前能力状态；**当前状态**区分已实现、合同已起草（M28，proposed）、未覆盖三档，不得混同。
+
+| Ant Design 分类 | Ant Design 组件 | Prism 目标控件 | 当前状态 |
+|---|---|---|---|
+| 通用 General | Button | 主按钮 / 次按钮 | `prism-v1` 已实现（显式角色待 M28） |
+| 通用 General | Typography | `text`（display/title/section/body/label/caption/code） | `prism-v1` 已实现 |
+| 通用 General | Icon | 16 / 20px 图标 | 令牌已定义，图标控件未覆盖 |
+| 布局 Layout | Flex / Grid | `row` / `column` | `prism-v1` 已实现（4px 网格） |
+| 布局 Layout | Divider / Space | 分隔线 / 间距容器 | 未覆盖 |
+| 导航 Navigation | Dropdown | `dropdown` | `prism-v1` 已实现（`select` 语义待 M28） |
+| 导航 Navigation | Menu / Breadcrumb / Steps / Pagination | 菜单 / 面包屑 / 步骤条 / 分页 | 未覆盖 |
+| 数据录入 Data Entry | Input / TextArea | `text_input` | M28 合同已起草，未实现 |
+| 数据录入 Data Entry | Select | 下拉选择（含搜索、多选） | 单选已实现；搜索/多选未覆盖 |
+| 数据录入 Data Entry | Checkbox / Radio | `checkbox` / `radio` | checkbox：M28 已起草；radio：未覆盖 |
+| 数据录入 Data Entry | Switch | `toggle` | M28 合同已起草，未实现 |
+| 数据录入 Data Entry | Slider | `slider` | M28 合同已起草，未实现 |
+| 数据录入 Data Entry | Upload | 文件选择 + `image-preview` | 路径授权已实现；上传流程未覆盖 |
+| 数据录入 Data Entry | DatePicker / TimePicker / Form | 日期 / 时间 / 表单 | 未覆盖 |
+| 数据展示 Data Display | Image | `image-preview` | `prism-v1` 已实现（等比 + 圆角） |
+| 数据展示 Data Display | Progress | `progress`（line） | `prism-v1` 已实现；circle/dashboard 未覆盖 |
+| 数据展示 Data Display | Card | `card` | M28 合同已起草，未实现 |
+| 数据展示 Data Display | Tabs | `tabs` | M28 合同已起草，未实现 |
+| 数据展示 Data Display | List / Table / Tree / Tag / Badge / Avatar / Tooltip / Popover | 对应控件 | 未覆盖 |
+| 反馈 Feedback | Alert / Result / Message | 状态文本 + 结果区 | 状态语义已实现；独立组件未覆盖 |
+| 反馈 Feedback | Modal / Drawer / Notification / Popconfirm / Spin / Skeleton | 对应控件 | 未覆盖 |
+| 其他 Other | Affix / Watermark / ConfigProvider | 对应能力 | 未覆盖 |
+
+**优先级**：
+
+**P1（先补齐交互基座）**：`text_input`、`checkbox`、`toggle`、`slider`、`card`、`tabs`、`scroll` —— 与 M28 已起草合同对齐，是 Ant Design 对齐的最短路径。
+
+| Ant Design 组件 | 控件 | 状态模型 | 依赖 |
+|---|---|---|---|
+| Input / TextArea | `text_input` | default / hover / focus / disabled / error | M28 焦点与禁用合同 |
+| Checkbox / Radio | `checkbox` / `radio` | unchecked / checked / indeterminate / disabled | M28 角色合同 |
+| Switch | `toggle` | on / off / disabled / loading | M28 角色 + 动效合同 |
+| Slider | `slider` | default / hover / active / disabled | M28 事件合同 |
+| Card | `card` | 默认 / 悬浮 / 选中 | M28 扩展控件合同 |
+| Tabs | `tabs` | 选中 / 未选中 / 焦点 / 禁用 | M28 焦点 + 角色合同 |
+
+**P2（随后）**：`divider`、`tag`、`alert`、`tooltip`、`steps`、`table`——按真实应用需求逐个定义令牌、能力合同与验证语料。
+**P3（远期）**：日期/时间选择、菜单、树、对话框/抽屉、通知、骨架屏。每个方向单独定义令牌版本与验证语料。
+
+### 13.3 样式对标 Ant Design
+
+以 Ant Design 5.x 的 seed token 默认值为校准参考，保留 Prism 品牌语义。下表是**目标映射**，`prism-v1` 列是当前冻结值，两者不同处即为 `prism-v2-glass` 的变更点。
+
+| 维度 | Ant Design 5 默认 | `prism-v1` 冻结值 | `prism-v2-glass` 目标 | 说明 |
+|---|---|---|---|---|
+| 主色 `color-primary` | `#1677FF` | `#007C83` | `#007C83`（保留品牌青） | 只对齐语义角色，不改品牌色 |
+| 基础控件圆角 `border-radius` | 6px | 4px | 6px | 控件统一提升到 6px |
+| 面板圆角 `border-radius-lg` | 8px | 6px | 8px | 卡片、浮层、预览区 |
+| 控件高度 `control-height` | 32px | 32px | 32 / 40 / 24px | 增加大、小两档 |
+| 基础字号 `font-size` | 14px | 14px | 14px | 与 §4.2 body 一致 |
+| 描边宽度 `line-width` | 1px | 1px | 1px | 保持一致 |
+| 间距基数 | 4px 步进 | 4px 网格 | 4px 网格 | 已对齐 |
+| 状态模型 | default / hover / active / focus / disabled | 默认 / 悬停 / 按下 / 焦点 / 禁用 / 处理中 / 成功 / 失败 | 对齐 Ant Design 并保留 Prism 处理中 / 成功 / 失败 | 成功与失败为 Prism 扩展状态 |
+| 按钮变体 | primary / default / dashed / text / link；danger | 主按钮 / 次按钮 | 保留主/次角色，v2 评估 dashed / text / link | 角色必须显式，禁止按文字猜测 |
+| 动效时长 | 100 / 200 / 300ms（fast/mid/slow） | 120 / 160 / 180ms | 档位对齐 Ant Design，曲线沿用标准缓出 | 帧语料仍取静态终态 |
+
+尺寸档位目标：控件高度 `24 / 32 / 40px` 对应小 / 中 / 大，默认仍为 32px；圆角控件 6px、面板 8px。以上几何变化会改变布局、命中与帧语料，必须在 `prism-v2-glass` 中整体重冻结。
+
+### 13.4 毛玻璃特效主题
+
+毛玻璃由四个要素叠加而成：**半透明填充 + 背景模糊 + 边缘高光 + 分层阴影**。Ant Design 的浮层语义（`colorBgElevated`、`colorBorderSecondary`、三级 `box-shadow`）用于校准层级，色值按 Prism 色板重算。
+
+| 令牌（拟） | 数值 | 用途 |
+|---|---|---|
+| `glass.blur.sm` / `md` / `lg` | 8px / 16px / 24px | 轻 / 中 / 强背景模糊，对应弹出层、面板、模态 |
+| `glass.tint.soft` | `rgba(255,255,255,0.62)` | 常规玻璃表面 |
+| `glass.tint.strong` | `rgba(255,255,255,0.82)` | 需要更高文字对比的玻璃表面 |
+| `glass.backdrop` | `#E4F0EE → #F5F4F0` 固定渐变 | 冻结的背景层，模糊只作用于它 |
+| `glass.edge.hi` / `glass.edge.lo` | `rgba(255,255,255,0.55)` / `rgba(29,35,42,0.10)` | 上/左高光与下/右压边，1px |
+| `glass.shadow` | `0 2px 8px rgba(29,35,42,0.10)`, `0 8px 24px rgba(29,35,42,0.08)` | 双层缎面阴影 |
+| `glass.saturate` | 1.15 | 模糊后轻微提饱和，避免发灰 |
+
+**应用规则**
+
+- 玻璃用于表面层级：卡片、下拉面板、模态/抽屉、标题区与工具栏；正文、进度轨道、图片预览底与状态文字保持不透明，避免可读性下降。
+- 不把玻璃效果作为控件种类的替代品；控件的角色、状态和语义仍由 §6 / §13.2 显式表达。
+- 模糊只在冻结的背景层上进行，**不得读取桌面壁纸、系统主题、系统强调色、区域设置、实时 DPI 或时钟**（见 AGENTS.md §3）。背景层由 UI 树显式给出，帧仍是 UI 状态的纯函数。
+- 不支持背景模糊的后端必须退化为不透明的 `surface` + 1px 边框（与 `prism-v1` 一致），不得输出半透明却无模糊的伪玻璃。
+- 动效按 §8：悬停 120ms、状态 160ms、对话层 180ms；框架截图使用静态终态，不读取时钟。
+
+**对比度（按 WCAG 相对亮度公式计算，待 `prism-v2-glass` 冻结时复核）**
+
+半透明表面先与其下的冻结背景合成，再计算文字对比。以 `glass.backdrop` 两端色为底：
+
+| 合成表面 | 有效底色 | 主文字 `#1D232A` | 次文字 `#56616C` | 青色链接 `#007C83` |
+|---|---|---:|---:|---:|
+| `glass.tint.soft` / `#E4F0EE` | `#F5F9F9` | 14.93:1 | 5.96:1 | 4.70:1 |
+| `glass.tint.strong` / `#E4F0EE` | `#FAFCFC` | 15.38:1 | 6.14:1 | 4.84:1 |
+
+- 主按钮若使用青色半透明填充，白字在 `#007C83` 92% 合成色上只有约 4.36–4.41:1，**未达 4.5:1**。因此主按钮保留不透明 `#007C83`（4.99:1）；如确需透明主按钮，须改用 `#006A70` 92% 合成色（约 5.45:1）或在冻结前重新计算并登记。
+- 状态不能只靠玻璃或颜色区分，仍需文字或图标（§9）。
+
+### 13.5 落地前置条件（未完成前不得宣称实现）
+
+1. **能力缺口**：当前 `sico-ui-renderer-d2d` 的 `to_color_f` 恒返回 alpha=1.0，`prism-v1` 令牌为不含 alpha 的 `0xRRGGBB`；半透明填充与背景模糊均无实现。需扩展令牌格式、合成与模糊管线，并保留 `B8G8R8A8_UNORM` + `PREMULTIPLIED` 像素格式。
+2. **治理**：新令牌版本与特效能力需 ADR，控件种类与状态模型扩展需 RFC，经 owner 受理后按 `sico-step-governance` 取 STEP 号，再改生产代码；不得自行预占编号。
+3. **验收语料**：几何与颜色变化会影响布局、命中、帧和事件语料，需整体重冻结；跨进程同场景帧哈希必须重新比对。
+4. **视觉证据**：`./reference/converter/` 的八张参考帧需按 `prism-v2-glass` 重新导出并逐张目视审核，登记窗口尺寸、状态、生成命令、哈希与证据主机；不得直接改写哈希消除红灯。
+5. **证据等级**：`internal-fixture` 与 `clean-room-consumer` 分别报告；真实窗口与交互证据仍按 AGENTS.md §4–§6 逐项取得。
+6. **依赖**：主/次角色、焦点、禁用、下拉 `select` 与 P1 扩展控件依赖 M28 合同落地；截至本修订，ADR-0022 / RFC-0064 / RFC-0065 仍为 proposed 且未合入主仓库主干，Step 2 保持 blocked。
+
+### 13.6 迁移顺序
+
+1. ADR（令牌版本 `prism-v2-glass` + 毛玻璃渲染能力）与 RFC（控件种类/状态扩展）受理，取得 STEP 号。
+2. 实现 M28 交互基座与 P1 控件，先以不透明 Prism v1 外观通过布局、命中、事件语料。
+3. 实现 alpha 令牌与背景模糊，且模糊仅作用于 UI 树内的冻结背景层。
+4. 应用 §13.3 尺寸与圆角目标，重冻结布局、命中、帧、事件语料并比对跨进程哈希。
+5. 按 §13.4 复核全部合成色的 WCAG 对比度，更新对比度检查脚本的基线。
+6. 重导出并目视审核八张参考帧，登记证据主机与版本。
+7. 全部通过且无 `ENV_LIMIT` 后，方可在本文件与 `../sico/docs/STATUS.md` 中声明 `prism-v2-glass` 已实现；在此之前 §13 始终标注为提案。
