@@ -1,13 +1,13 @@
 # Converter reference frames
 
 > Generated from real Sico source (`apps/converter/converter.sico`), the real `.sapp` codec package, and the real Windows Direct2D runner (`sico-runner.exe`).
-> - core HEAD: `a41987233629f2145323d0d3cf5e2402b7d13691` (plus uncommitted `sico` `--dump-frame` / `ui@1.1` fixes)
+> - core HEAD: `fdee8d86eabf8b68fc83ed6c7b53f059bbefeb84` (plus uncommitted `sico` M28 motion/pointer/dropdown-padding updates)
 > - token set: `prism-v1.1` (`BORDER_STRONG=#858B91`)
 > - host: `SUNPC`
-> - toolchain: `1.100.0-x86_64-pc-windows-msvc`
-> - `sico.exe` SHA-256 (offline export): `e4e63705dad951940afc583632f486add40c930e4953869f140e4c1d1ca98a91`
-> - `sico-runner.exe` SHA-256 (offline export): `7d4a2c1329db84c71126608201d41fd9853b43f704691028555c3cfe39509c3d`
-> - `sico-runner.exe` SHA-256 (interactive capture): `5e52589e5cbc24545ee3ca594ec1ab78a5d3f748aac22060c430abd644fe383e`
+> - compiler toolchain (`sico.exe`): `1.100.0-x86_64-pc-windows-gnu`
+> - runner toolchain (`sico-runner.exe`): `1.100.0-x86_64-pc-windows-msvc`
+> - `sico.exe` SHA-256: `d742e91a5689c829ed8167849046fc26d6ddfb9d522f9b86f4c13dfac3c8ce4c`
+> - `sico-runner.exe` SHA-256: `7545306ed1d59c1960dc1a476ef6ed7835170898b21500ef5c24c262ad5bf191`
 
 ## Generation commands
 
@@ -29,7 +29,7 @@
 | error | 880x560 | offline-deterministic (headless) | N/A (96 logical) | true (2 processes) | `4d6dc444d571198d6e9bef0e129f60471dd87be78aff76e20c52dbf444b0080c` | `de7bc93fef67a096c4260cb74e3923f234ecebecd4667e283fdf11a51a37750f` |
 | narrow-long-path | 880x560 | offline-deterministic (headless) | N/A (96 logical) | true (2 processes) | `5eeccbc0f83c132cdb9179a410e99a4f9f27e9f58e2a3feafddf7c0cd22b35bf` | `05c50804dbf021c447d7e1be2e62267f5f0d25eb843c3e6603489d55a6f2db18` |
 | focus | 880x560 | interactive (real window) | 96 | true (2 captures) | N/A | `5b919a72dd70dad9d018bc4662c7c9211a30d712967db3f62b3eb0bdb0ff5711` |
-| dropdown | 880x560 | interactive (real window) | 96 | true (2 captures) | N/A | `ff491a8f04ccdb04b522892ca2447522d456c79b1badeebf1ac9ef62760e2165` |
+| dropdown | 880x560 | interactive (real window) | 96 | true (2 captures) | N/A | `197f9b25a594e8927676a2de174e47bf05aca465176c4cb9648d8bfb1b5d648c` |
 
 All six offline headless PNG SHA-256 values also match the prior real-window `PrintWindow` captures byte-for-byte.
 
@@ -39,4 +39,4 @@ All eight PNGs were read back and visually inspected at 880x560:
 - Legible CJK/Latin typography, correct premultiplied BGRA channel order, no overlap, no accidental clipping.
 - `empty` shows disabled button and empty progress track; `ready` enables the primary teal button; `progress` shows 50% fill; `success` shows 100% fill; `error` shows clear failure text; `narrow-long-path` shows both the full path line and ellipsized status.
 - `focus` shows a clear 2px focus ring around the primary button.
-- `dropdown` shows the open option row (`PNG`); minor polish note: popup row text sits flush against the left border (tracked for M28 U3/layout polish, non-blocking).
+- `dropdown` shows the open option row (`PNG`) with `CONTROL_PADDING_H` (12px) horizontal padding aligned cleanly beneath the closed dropdown label.

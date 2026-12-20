@@ -4,23 +4,21 @@
 
 ## 已完成
 
-1. **Prism 基线**：prism 令牌、图片预览、converter/gallery 迁移。
-2. **2a 工具**：修复退出码、package/picker/fs 参数、陈旧二进制拒绝与显式 `--show-window`；抓帧校验尺寸/DPI/双抓哈希，导出清理陈旧 BGRA。
+1. **Prism 基线**：prism 令牌、图片预览、converter/gallery 迁移；`reference/baseline/` 因 `frame_digest` 保持无时钟逐字节一致，维持冻结未改动。
+2. **2a 工具与导出脚本**：修复退出码、package/picker/fs 参数、陈旧二进制拒绝与显式 `--show-window`；抓帧校验尺寸/DPI/双抓哈希，导出清理陈旧 BGRA；提供 `tools/export-converter-offline.ps1`、`tools/export-converter.ps1` 与 `tools/export-gallery.ps1`。
 3. **转换器**：现有数值/字节原语完成 PNG→PNG；880×560 中文布局、`ui-smoke`、run-until-closed；RFC-0057 保持 withdrawn。
-4. **ui@1.1 迁移**：primary `button_role`、四事件、`wait_event`；九类 fail-closed 用例通过。
+4. **ui@1.1 迁移**：converter 与 gallery 均已迁移 `ui@1.1`、`button_role`（每视图唯一 `primary`）、四事件与 `wait_event`；转换器九类 fail-closed 用例通过（单列为 `clean-room-consumer`）。
 5. **设计合同**：`prism-v1.1`、16 色 parity、16 组对比度和强交互边界。
+6. **八张 converter 参考帧**：前六张（`empty`/`ready`/`progress`/`success`/`error`/`narrow-long-path`）通过双进程 `--dump-frame` 完成纯离线确定性导出；`focus`/`dropdown` 在 DPI 96、关闭动效下完成两次一致真实窗口抓帧（含 dropdown popup `CONTROL_PADDING_H` 水平内边距）；八张 PNG 全部目视审核并在 `reference/converter/README.md` 记录尺寸、哈希、DPI、主机与独立工具链身份。
+7. **Gallery 重冻结**：`apps/gallery/gallery.sico` 更新至 `[Token: prism-v1.1]` 与 `button_role`（`btn_complete` 为 `primary`，其余 6 按钮为 `secondary`）并重编 `apps/gallery/gallery.wasm`；`tools/export-gallery.ps1` 完成四视图（`default`/`palette`/`states`/`spectrum`）双进程 `--dump-frame` + `--show-window` DPI 96 实窗核验与目视审核，并在 `reference/gallery/README.md` 记录完整身份与哈希。
 
-## 待完成
+## 残余与外部/后续合同项
 
-### 1. 应用与旧参考迁移
+1. **JPEG 包重钉（外部/后续门）**：`image_codec.sapp` 的 JPEG↔PNG 双向编解码重钉仍为具名外部/后续门，不伪造成完成。
+2. **原子写（后续宿主合同）**：`sico.fs.write` 写盘保持缓冲非原子写，写盘期间宿主 I/O 失败仍为具名后续合同残余。
+3. **后续设计提案（未实现）**：`DESIGN.md §7`（`v0.2` / `prism-v2-glass` 毛玻璃与控件扩展）保持未实现提案状态。
 
-检查 converter/gallery 的 ui@1.1 事件和角色；旧 all-primary/同字阶图片只保留为历史限制。受影响 baseline/gallery 必须从真实输出重冻结并目视审核，README 记录主机、DPI、工具链和提交/二进制摘要。
-
-### 2. 八张 converter 参考帧
-
-八张真实窗口 PNG 已生成并逐张目视审核，focus ring 与 dropdown popup 可见。`reference/converter/README.md` 记录哈希、DPI、主机和二进制身份。前六张的**纯离线导出**仍待补；交互截图不替代该证据。
-
-### 3. 最终验收
+## 最终验收
 
 主仓库：
 

@@ -21,6 +21,11 @@ record ScriptError:
   field message: Text
 end record
 
+enum ui_role:
+  case primary
+  case secondary
+end enum
+
 enum ui_event:
   case click(id: U64)
   case select(handle: U64, index: U64)
@@ -444,50 +449,68 @@ function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
   return ok(ScriptOutput(stdout: sico.text.encode(message), stderr: sico.text.encode(""), exit_code: I64.literal(1)))
 end function
 
-/// Reads optional initial mode argument (`palette`, `states`, `spectrum`, `complete`).
-function initial_mode(args: List[Text]) returns U64:
+function is_dump(args: List[Text]) returns Bool:
+  if U64.equal(sico.list.length(args), U64.literal(2)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(flag):
+        return I64.equal(sico.text.compare(flag, "--dump"), I64.literal(0))
+      case error(_):
+        return false
+    end match
+  end if
+  return false
+end function
+
+function mode_arg(args: List[Text]) returns Text:
+  if is_dump(args):
+    match sico.list.get(args, U64.literal(1)):
+      case ok(arg):
+        return arg
+      case error(_):
+        return ""
+    end match
+  end if
   if U64.equal(sico.list.length(args), U64.literal(0)):
-    return U64.literal(0)
+    return ""
   end if
   match sico.list.get(args, U64.literal(0)):
     case ok(arg):
-      if sico.text.starts_with(arg, "palette"):
-        return U64.literal(1)
-      end if
-      if sico.text.starts_with(arg, "states"):
-        return U64.literal(2)
-      end if
-      if sico.text.starts_with(arg, "spectrum"):
-        return U64.literal(3)
-      end if
-      return U64.literal(0)
+      return arg
     case error(_):
-      return U64.literal(0)
+      return ""
   end match
 end function
 
-function initial_done(args: List[Text]) returns U64:
-  if U64.equal(sico.list.length(args), U64.literal(0)):
+/// Reads optional initial mode argument (`palette`, `states`, `spectrum`, `complete`).
+function initial_mode(args: List[Text]) returns U64:
+  let arg = mode_arg(args)
+  if sico.text.starts_with(arg, "palette"):
+    return U64.literal(1)
+  end if
+  if sico.text.starts_with(arg, "states"):
     return U64.literal(2)
   end if
-  match sico.list.get(args, U64.literal(0)):
-    case ok(arg):
-      if sico.text.starts_with(arg, "complete"):
-        return PROGRESS_TOTAL()
-      end if
-      if sico.text.starts_with(arg, "palette"):
-        return U64.literal(3)
-      end if
-      if sico.text.starts_with(arg, "states"):
-        return U64.literal(4)
-      end if
-      if sico.text.starts_with(arg, "spectrum"):
-        return PROGRESS_TOTAL()
-      end if
-      return U64.literal(2)
-    case error(_):
-      return U64.literal(2)
-  end match
+  if sico.text.starts_with(arg, "spectrum"):
+    return U64.literal(3)
+  end if
+  return U64.literal(0)
+end function
+
+function initial_done(args: List[Text]) returns U64:
+  let arg = mode_arg(args)
+  if sico.text.starts_with(arg, "complete"):
+    return PROGRESS_TOTAL()
+  end if
+  if sico.text.starts_with(arg, "palette"):
+    return U64.literal(3)
+  end if
+  if sico.text.starts_with(arg, "states"):
+    return U64.literal(4)
+  end if
+  if sico.text.starts_with(arg, "spectrum"):
+    return PROGRESS_TOTAL()
+  end if
+  return U64.literal(2)
 end function
 
 function mk_col(parent: U64) returns U64:
@@ -517,8 +540,17 @@ function mk_text(parent: U64, content: Text) returns U64:
   end match
 end function
 
-function mk_btn(parent: U64, label: Text) returns U64:
-  match sico.ui.button(parent, label):
+function mk_primary_btn(parent: U64, label: Text) returns U64:
+  match sico.ui.button_role(parent, label, ui_role.primary):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function mk_secondary_btn(parent: U64, label: Text) returns U64:
+  match sico.ui.button_role(parent, label, ui_role.secondary):
     case ok(h):
       return h
     case error(_):
@@ -560,7 +592,7 @@ function build_tree() returns Result[GalleryHandles, Text]:
     case ok(win):
       let root = mk_col(win)
       let _h1 = mk_text(root, "Sico Prism — UI Gallery")
-      let _h2 = mk_text(root, "Code in. Interface out. | 让代码，清晰成面。  [Token: prism-v1]")
+      let _h2 = mk_text(root, "Code in. Interface out. | 让代码，清晰成面。  [Token: prism-v1.1]")
       let workspace = mk_row(root)
       let preview = mk_preview(workspace, U64.literal(360), U64.literal(240))
 
@@ -568,16 +600,16 @@ function build_tree() returns Result[GalleryHandles, Text]:
       let _r1 = mk_text(right_col, "Canvas Mode & Component Controls")
       let dropdown = mk_dropdown(right_col)
       let mode_row = mk_row(right_col)
-      let btn_prism = mk_btn(mode_row, "Prism")
-      let btn_palette = mk_btn(mode_row, "Palette")
-      let btn_states = mk_btn(mode_row, "States")
-      let btn_spectrum = mk_btn(mode_row, "Ramp")
+      let btn_prism = mk_secondary_btn(mode_row, "Prism")
+      let btn_palette = mk_secondary_btn(mode_row, "Palette")
+      let btn_states = mk_secondary_btn(mode_row, "States")
+      let btn_spectrum = mk_secondary_btn(mode_row, "Ramp")
 
       let progress_label = mk_text(right_col, "Progress & Feedback")
       let action_row = mk_row(right_col)
-      let btn_step = mk_btn(action_row, "+20%")
-      let btn_complete = mk_btn(action_row, "Complete")
-      let btn_reset = mk_btn(action_row, "Reset")
+      let btn_step = mk_secondary_btn(action_row, "+20%")
+      let btn_complete = mk_primary_btn(action_row, "Complete")
+      let btn_reset = mk_secondary_btn(action_row, "Reset")
       let meta_line = mk_text(right_col, "")
 
       let preview_caption = mk_text(root, "")
@@ -595,11 +627,16 @@ end function
 function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
   match build_tree():
     case ok(h):
+      let dump_only = is_dump(input.arguments)
       let mode = initial_mode(input.arguments)
       let done = initial_done(input.arguments)
       let actions = U64.literal(0)
       let status = sync_view(h, mode, done, actions)
       let stop = present()
+      if dump_only:
+        set status = final_message(status, stop)
+        return ok(ScriptOutput(stdout: sico.text.encode(status), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+      end if
       while U64.equal(sico.text.length(stop), U64.literal(0)):
         match sico.ui.wait_event(U64.literal(1000)):
           case some(event):
