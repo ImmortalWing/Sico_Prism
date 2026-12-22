@@ -33,6 +33,10 @@ enum ui_event:
   case focus(id: U64)
 end enum
 
+function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
+  return error(ScriptError(code: ScriptErrorCode.DomainError, message: message))
+end function
+
 function present() returns Text:
   match sico.ui.run():
     case ok(_):
@@ -42,16 +46,40 @@ function present() returns Text:
   end match
 end function
 
-/// Minimal fail-closed helper returning a typed DomainError.
-function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
-  return error(ScriptError(code: ScriptErrorCode.DomainError, message: message))
+function text_eq(a: Text, b: Text) returns Bool:
+  return sico.bytes.equal(sico.text.encode(a), sico.text.encode(b))
+end function
+
+function parse_tab_arg(s: Text) returns U64:
+  if text_eq(s, "1"):
+    return U64.literal(1)
+  end if
+  if text_eq(s, "2"):
+    return U64.literal(2)
+  end if
+  if text_eq(s, "3"):
+    return U64.literal(3)
+  end if
+  if text_eq(s, "4"):
+    return U64.literal(4)
+  end if
+  return U64.literal(0)
 end function
 
 function is_dump_mode(args: List[Text]) returns Bool:
-  if U64.equal(sico.list.length(args), U64.literal(1)):
+  let argc = sico.list.length(args)
+  if U64.equal(argc, U64.literal(1)):
     match sico.list.get(args, U64.literal(0)):
-      case ok(flag):
-        return I64.equal(sico.text.compare(flag, "--dump"), I64.literal(0))
+      case ok(flag1):
+        return text_eq(flag1, "--dump")
+      case error(_):
+        return false
+    end match
+  end if
+  if U64.equal(argc, U64.literal(2)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(flag2):
+        return text_eq(flag2, "--dump-tab")
       case error(_):
         return false
     end match
@@ -59,16 +87,126 @@ function is_dump_mode(args: List[Text]) returns Bool:
   return false
 end function
 
+function initial_tab(args: List[Text]) returns U64:
+  let argc = sico.list.length(args)
+  if U64.equal(argc, U64.literal(2)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(flag_t):
+        if text_eq(flag_t, "--dump-tab"):
+          match sico.list.get(args, U64.literal(1)):
+            case ok(tab_txt):
+              return parse_tab_arg(tab_txt)
+            case error(_):
+              return U64.literal(0)
+          end match
+        end if
+        return U64.literal(0)
+      case error(_):
+        return U64.literal(0)
+    end match
+  end if
+  return U64.literal(0)
+end function
+
+// ---- Crisp premultiplied BGRA8 palette banner for Tab 3 (alpha = 0xF0) ----
+
+function byte_at(source: Text, offset: U64) returns Bytes:
+  match sico.bytes.slice(sico.text.encode(source), offset, U64.literal(1)):
+    case ok(b):
+      return b
+    case error(_):
+      return sico.text.encode("\0")
+  end match
+end function
+
+function alpha_byte() returns Bytes:
+  return byte_at("💎", U64.literal(0))
+end function
+
+function bgra(b: Bytes, g: Bytes, r: Bytes) returns Bytes:
+  let bg = sico.bytes.concat(b, g)
+  let bgr = sico.bytes.concat(bg, r)
+  return sico.bytes.concat(bgr, alpha_byte())
+end function
+
+function px_terracotta() returns Bytes:
+  return bgra(sico.text.encode("\n"), sico.text.encode("="), byte_at("÷", U64.literal(1)))
+end function
+
+function px_cobalt() returns Bytes:
+  return bgra(byte_at("݀", U64.literal(0)), sico.text.encode("]"), sico.text.encode("#"))
+end function
+
+function px_graphite() returns Bytes:
+  return bgra(sico.text.encode("("), sico.text.encode("!"), sico.text.encode(" "))
+end function
+
+function px_success() returns Bytes:
+  return bgra(sico.text.encode("S"), sico.text.encode("u"), sico.text.encode("!"))
+end function
+
+function px_warning() returns Bytes:
+  return bgra(sico.text.encode("\0"), sico.text.encode("H"), byte_at("Ą", U64.literal(1)))
+end function
+
+function px_error() returns Bytes:
+  return bgra(sico.text.encode(" "), sico.text.encode("$"), byte_at("«", U64.literal(1)))
+end function
+
+function repeat_px(px: Bytes, count: U64) returns Bytes:
+  let acc = sico.text.encode("")
+  let i = U64.literal(0)
+  while U64.less_than(i, count):
+    set acc = sico.bytes.concat(acc, px)
+    match U64.checked_add(i, U64.literal(1)):
+      case ok(next_i):
+        set i = next_i
+      case error(_):
+        set i = count
+    end match
+  end while
+  return acc
+end function
+
+function build_palette_banner() returns Bytes:
+  let band_top = sico.bytes.concat(repeat_px(px_terracotta(), U64.literal(12)), repeat_px(px_cobalt(), U64.literal(12)))
+  let bot_l = sico.bytes.concat(repeat_px(px_graphite(), U64.literal(6)), repeat_px(px_success(), U64.literal(6)))
+  let bot_r = sico.bytes.concat(repeat_px(px_warning(), U64.literal(6)), repeat_px(px_error(), U64.literal(6)))
+  let band_bot = sico.bytes.concat(bot_l, bot_r)
+  let acc = sico.text.encode("")
+  let r = U64.literal(0)
+  while U64.less_than(r, U64.literal(6)):
+    set acc = sico.bytes.concat(acc, band_top)
+    match U64.checked_add(r, U64.literal(1)):
+      case ok(nr):
+        set r = nr
+      case error(_):
+        set r = U64.literal(6)
+    end match
+  end while
+  let r2 = U64.literal(0)
+  while U64.less_than(r2, U64.literal(6)):
+    set acc = sico.bytes.concat(acc, band_bot)
+    match U64.checked_add(r2, U64.literal(1)):
+      case ok(nr2):
+        set r2 = nr2
+      case error(_):
+        set r2 = U64.literal(6)
+    end match
+  end while
+  return acc
+end function
+
 /// Sico Prism UI Gallery v2 (built on sico:script/ui@2.0.0).
 ///
-/// Showcases the 8 RFC-0065 controls in a structured multi-tab layout:
-/// - Tab 0: Overview (brand summary + quick interactive card)
-/// - Tab 1: Controls (dropdown + checkbox + toggle + slider + text_input)
-/// - Tab 2: Layout (nested cards + dividers + bounded scroll viewport)
-/// - Tab 3: Tokens (prism-v2 Terracotta/Cobalt + Mica/Prism/Glass spec)
-///
-/// Default-deny: requires explicit `--grant-ui` when launched via sico-runner.
+/// 5 Tabs matching `apps/gallery/V2-PLAN.md` §3:
+/// - Tab 0: 总览 (Overview — brand card + quick interactive card)
+/// - Tab 1: 控件 (Controls — primary/secondary/disabled + dropdown/checkbox/toggle/input/slider)
+/// - Tab 2: 布局 (Layout — bounded Scroll viewport + spacing/radius/height cards)
+/// - Tab 3: 反馈 (Feedback — 0/40/100 progress + semantic status + image preview banner)
+/// - Tab 4: 令牌 (Tokens — prism-v2 Terracotta/Cobalt + Mica/Prism/Glass specs)
 function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
+  let start_tab = initial_tab(input.arguments)
   match sico.ui.window("Sico Prism — UI Gallery v2 (ui@2.0.0)", I64.literal(960), I64.literal(640)):
     case ok(window):
       match sico.ui.column(window):
@@ -78,20 +216,27 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
           let _top_div = sico.ui.divider(root)
           match sico.ui.tabs(root):
             case ok(tabs):
-              // ---- Tab 0: Overview ----
+              // ---- Tab 0: 总览 ----
               match sico.ui.column(tabs):
                 case ok(tab_overview):
+                  let _lbl0 = sico.ui.set_text(tab_overview, "总览")
                   match sico.ui.card(tab_overview):
                     case ok(hero):
                       let _h1 = sico.ui.text(hero, "总览 · 原生 Direct2D 确定性组件陈列")
-                      let _h2 = sico.ui.text(hero, "零 JS / 零 WebView2 · Wasm Component 能力沙箱 · 默认拒绝权限")
+                      let _h2 = sico.ui.text(hero, "零 JS / 零 WebView2 · Wasm Component 能力沙箱 · 默认拒绝权限（无 --grant-ui 拒绝 exit=121）")
                       let _hdiv = sico.ui.divider(hero)
                       let _hchk = sico.ui.checkbox(hero, "仅使用纯离线确定性渲染（不读系统主题 / 壁纸 / 时钟）")
                       let _htog = sico.ui.toggle(hero, "启用交互动效（降低动效模式下自动退化）")
-                      let _hbtn = sico.ui.button_role(hero, "打开快速体验", ui_role.primary)
+                      match sico.ui.row(hero):
+                        case ok(hrow):
+                          let _hbtn1 = sico.ui.button_role(hrow, "打开快速体验", ui_role.primary)
+                          let _hbtn2 = sico.ui.button_role(hrow, "查看文档", ui_role.secondary)
+                        case error(name):
+                          return fail(name)
+                      end match
                       match sico.ui.progress(hero):
-                        case ok(prog):
-                          let _sp = sico.ui.set_progress(prog, U64.literal(40), U64.literal(100))
+                        case ok(prog0):
+                          let _sp0 = sico.ui.set_progress(prog0, U64.literal(40), U64.literal(100))
                         case error(name):
                           return fail(name)
                       end match
@@ -102,9 +247,9 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                     case ok(quick):
                       let _q1 = sico.ui.text(quick, "快速范围与输入")
                       match sico.ui.slider(quick, I64.literal(0), I64.literal(100), I64.literal(65)):
-                        case ok(sl):
-                          let _sv = sico.ui.set_value(sl, I64.literal(65))
-                          let _ti = sico.ui.text_input(quick, "搜索组件或输入中文测试 UTF-8...")
+                        case ok(sl0):
+                          let _sv0 = sico.ui.set_value(sl0, I64.literal(65))
+                          let _ti0 = sico.ui.text_input(quick, "搜索组件或输入中文测试 UTF-8...")
                         case error(name):
                           return fail(name)
                       end match
@@ -115,17 +260,44 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                   return fail(name)
               end match
 
-              // ---- Tab 1: Controls ----
+              // ---- Tab 1: 控件 ----
               match sico.ui.column(tabs):
                 case ok(tab_controls):
+                  let _lbl1 = sico.ui.set_text(tab_controls, "控件")
                   match sico.ui.card(tab_controls):
-                    case ok(c1):
-                      let _ct = sico.ui.text(c1, "基础控件 · 按钮 / 选择 / 开关 / 输入")
-                      let _cd = sico.ui.divider(c1)
-                      let _cb = sico.ui.checkbox(c1, "同意权限最小化原则（默认拒绝）")
-                      let _ctg = sico.ui.toggle(c1, "高对比度强边界（>= 3.0:1）")
-                      let _cti = sico.ui.text_input(c1, "输入路径或备注...")
-                      let _csl = sico.ui.slider(c1, I64.literal(0), I64.literal(10), I64.literal(7))
+                    case ok(cb_card):
+                      let _cbt = sico.ui.text(cb_card, "按钮层级 · primary / secondary / disabled")
+                      let _cbd = sico.ui.divider(cb_card)
+                      match sico.ui.row(cb_card):
+                        case ok(btn_row):
+                          let _b_pri = sico.ui.button_role(btn_row, "主按钮 Primary", ui_role.primary)
+                          let _b_sec = sico.ui.button_role(btn_row, "次按钮 Secondary", ui_role.secondary)
+                          match sico.ui.button_role(btn_row, "禁用态 Disabled", ui_role.secondary):
+                            case ok(b_dis):
+                              let _ed = sico.ui.set_enabled(b_dis, false)
+                            case error(name):
+                              return fail(name)
+                          end match
+                        case error(name):
+                          return fail(name)
+                      end match
+                    case error(name):
+                      return fail(name)
+                  end match
+                  match sico.ui.card(tab_controls):
+                    case ok(ci_card):
+                      let _cit = sico.ui.text(ci_card, "选择与输入 · Dropdown / Checkbox / Toggle / TextInput / Slider")
+                      let _cid = sico.ui.divider(ci_card)
+                      match sico.ui.dropdown(ci_card, sico.text.split_lines("Terracotta · Mica\nCobalt · Prism\nPrism v1.1")):
+                        case ok(dd1):
+                          let _ddt = sico.ui.set_text(dd1, "Terracotta · Mica")
+                        case error(name):
+                          return fail(name)
+                      end match
+                      let _chk1 = sico.ui.checkbox(ci_card, "同意权限最小化原则（默认拒绝）")
+                      let _tog1 = sico.ui.toggle(ci_card, "高对比度强边界（>= 3.0:1）")
+                      let _ti1 = sico.ui.text_input(ci_card, "输入路径或中文备注...")
+                      let _sl1 = sico.ui.slider(ci_card, I64.literal(0), I64.literal(10), I64.literal(7))
                     case error(name):
                       return fail(name)
                   end match
@@ -133,19 +305,44 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                   return fail(name)
               end match
 
-              // ---- Tab 2: Layout & Scroll ----
+              // ---- Tab 2: 布局 ----
               match sico.ui.column(tabs):
                 case ok(tab_layout):
-                  match sico.ui.scroll(tab_layout, I64.literal(880), I64.literal(320)):
-                    case ok(sc):
-                      let _so = sico.ui.set_scroll_offset(sc, U64.literal(0), U64.literal(0))
-                      match sico.ui.card(sc):
-                        case ok(lcard):
-                          let _l1 = sico.ui.text(lcard, "容器与滚动视口（PushAxisAlignedClip 裁剪）")
-                          let _ld1 = sico.ui.divider(lcard)
-                          let _l2 = sico.ui.text(lcard, "间距阶梯：4 / 8 / 12 / 16 / 20 / 24 / 32 px")
-                          let _l3 = sico.ui.text(lcard, "圆角规范（prism-v2）：控件 6px · 面板 8px")
-                          let _l4 = sico.ui.text(lcard, "行高与高度：控件 32px · 窗口内边距 24px")
+                  let _lbl2 = sico.ui.set_text(tab_layout, "布局")
+                  match sico.ui.card(tab_layout):
+                    case ok(lwrap):
+                      let _lwt = sico.ui.text(lwrap, "嵌套卡片与受限滚动视口（PushAxisAlignedClip 裁剪）")
+                      let _lwd = sico.ui.divider(lwrap)
+                      match sico.ui.scroll(lwrap, I64.literal(880), I64.literal(340)):
+                        case ok(sc):
+                          let _so = sico.ui.set_scroll_offset(sc, U64.literal(0), U64.literal(0))
+                          match sico.ui.card(sc):
+                            case ok(lcard1):
+                              let _l1 = sico.ui.text(lcard1, "间距阶梯（4px 网格）：4 / 8 / 12 / 16 / 20 / 24 / 32 px")
+                              let _ld1 = sico.ui.divider(lcard1)
+                              let _l2 = sico.ui.text(lcard1, "圆角规范（prism-v2）：控件 6px · 面板 8px")
+                              let _l3 = sico.ui.text(lcard1, "高度与留白：控件 32px · 窗口内边距 24px")
+                            case error(name):
+                              return fail(name)
+                          end match
+                          match sico.ui.card(sc):
+                            case ok(lcard2):
+                              let _l4 = sico.ui.text(lcard2, "Row / Column 弹性行演示")
+                              let _ld2 = sico.ui.divider(lcard2)
+                              match sico.ui.row(lcard2):
+                                case ok(lrow):
+                                  let _lr1 = sico.ui.button_role(lrow, "左区", ui_role.secondary)
+                                  let _lr2 = sico.ui.button_role(lrow, "中区", ui_role.secondary)
+                                  let _lr3 = sico.ui.button_role(lrow, "右区（主）", ui_role.primary)
+                                case error(name):
+                                  return fail(name)
+                              end match
+                              let _l5 = sico.ui.text(lcard2, "记录 01：受限视口内子项超出高度时由 Direct2D 视口裁剪。")
+                              let _l6 = sico.ui.text(lcard2, "记录 02：Hit-test 同步校验 Scroll 祖先视口，防止不可见节点抢占点击。")
+                              let _l7 = sico.ui.text(lcard2, "记录 03：超出范围的控件需通过滚动偏移进入视口后交互。")
+                            case error(name):
+                              return fail(name)
+                          end match
                         case error(name):
                           return fail(name)
                       end match
@@ -156,17 +353,69 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                   return fail(name)
               end match
 
-              // ---- Tab 3: Tokens ----
+              // ---- Tab 3: 反馈 ----
+              match sico.ui.column(tabs):
+                case ok(tab_feedback):
+                  let _lbl3 = sico.ui.set_text(tab_feedback, "反馈")
+                  match sico.ui.card(tab_feedback):
+                    case ok(fcard):
+                      let _ft = sico.ui.text(fcard, "进度条三档（0% / 40% / 100%）与语义文案")
+                      let _fd = sico.ui.divider(fcard)
+                      let _fs1 = sico.ui.text(fcard, "成功：校验通过（双进程 BGRA8 摘要逐字节一致）")
+                      match sico.ui.progress(fcard):
+                        case ok(pf100):
+                          let _sp100 = sico.ui.set_progress(pf100, U64.literal(100), U64.literal(100))
+                        case error(name):
+                          return fail(name)
+                      end match
+                      let _fs2 = sico.ui.text(fcard, "警告：磨玻璃材质当前采用不透明回退，待模糊管线上线")
+                      match sico.ui.progress(fcard):
+                        case ok(pf40):
+                          let _sp40 = sico.ui.set_progress(pf40, U64.literal(40), U64.literal(100))
+                        case error(name):
+                          return fail(name)
+                      end match
+                      let _fs3 = sico.ui.text(fcard, "错误：未授予 script.ui 权限时默认拒绝（exit=121）")
+                      match sico.ui.progress(fcard):
+                        case ok(pf0):
+                          let _spf0 = sico.ui.set_progress(pf0, U64.literal(0), U64.literal(100))
+                        case error(name):
+                          return fail(name)
+                      end match
+                    case error(name):
+                      return fail(name)
+                  end match
+                  match sico.ui.card(tab_feedback):
+                    case ok(mcard):
+                      let _mt = sico.ui.text(mcard, "图像预览（BGRA8 premultiplied · prism-v2 色带基准）")
+                      let _md = sico.ui.divider(mcard)
+                      match sico.ui.image_preview(mcard, U64.literal(320), U64.literal(100)):
+                        case ok(img):
+                          let _di = sico.ui.draw_image(img, U64.literal(24), U64.literal(12), build_palette_banner())
+                        case error(name):
+                          return fail(name)
+                      end match
+                      let _mc = sico.ui.text(mcard, "上：陶土橘 #C2410C · 钴蓝 #2563EB  |  下：石墨 · 成功绿 · 警告琥珀 · 错误红")
+                    case error(name):
+                      return fail(name)
+                  end match
+                case error(name):
+                  return fail(name)
+              end match
+
+              // ---- Tab 4: 令牌 ----
               match sico.ui.column(tabs):
                 case ok(tab_tokens):
+                  let _lbl4 = sico.ui.set_text(tab_tokens, "令牌")
                   match sico.ui.card(tab_tokens):
                     case ok(tcard):
-                      let _t1 = sico.ui.text(tcard, "prism-v2 双主色（WCAG AA 已校验）")
+                      let _t1 = sico.ui.text(tcard, "prism-v2 双主色与对比度（WCAG AA）")
                       let _td1 = sico.ui.divider(tcard)
                       let _t2 = sico.ui.text(tcard, "陶土橘 Terracotta：#C2410C · hover #9A3412 · pressed #7C2D12 · 白字 5.18:1")
                       let _t3 = sico.ui.text(tcard, "钴蓝 Cobalt：#2563EB · hover #1D4ED8 · pressed #1E40AF · 白字 5.17:1")
                       let _td2 = sico.ui.divider(tcard)
-                      let _t4 = sico.ui.text(tcard, "材质：Mica 云母（离线）· Prism 棱镜（离线）· Glass 磨玻璃（模糊管线未上线，诚实不透明降级）")
+                      let _t4 = sico.ui.text(tcard, "材质：Mica 云母（离线）· Prism 棱镜（离线）· Glass 磨玻璃（不透明降级）")
+                      let _t5 = sico.ui.text(tcard, "基线对比：prism-v1.1 16 色与 16 组对比度由 check-token-parity.ps1 / check-contrast.ps1 守卫")
                     case error(name):
                       return fail(name)
                   end match
@@ -174,7 +423,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                   return fail(name)
               end match
 
-              let _at = sico.ui.set_active_tab(tabs, U64.literal(0))
+              let _at = sico.ui.set_active_tab(tabs, start_tab)
               match sico.ui.run():
                 case ok(_):
                   if is_dump_mode(input.arguments):

@@ -1,6 +1,6 @@
 # Sico Prism UI Gallery v2 设计蓝图（基于 `ui@2.0.0`）
 
-> 状态：`planned`（设计蓝图；不改动现有冻结的 `gallery.sico` 与 `reference/gallery/` 四帧）。
+> 状态：`implemented — 5 Tabs verified in apps/gallery-v2/ & reference/gallery-v2/`（独立交付，不改动冻结的 `gallery.sico` 与 `reference/gallery/` 四帧）。
 > 前置确认：`../sico` `dev` 分支已具备 `sico:script/ui@2.0.0` 源级接线与 Direct2D 渲染（见 `../sico/tests/end-to-end/script-ui-2-0.sico`）。
 
 ## 1. 参考项目与借鉴点

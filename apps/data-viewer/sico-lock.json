@@ -1,0 +1,7 @@
+{
+  "schema": "sico:source-lock:v0",
+  "packages": [
+    {"name":"csv_io","version":1,"path":"pkgs/csv_io.sapp","sha256":"b1b25959d2565c8b66be19b91ab85cfc4ab2dbf0ea95509c005b0932cdd82c4c"},
+    {"name":"dataframe","version":1,"path":"pkgs/dataframe.sapp","sha256":"ecb0a4dd1de7ba343b52fab20ddfa6b4d14392d225799505ff5838746a20044b"}
+  ]
+}

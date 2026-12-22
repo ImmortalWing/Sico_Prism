@@ -1,0 +1,594 @@
+// Sico Prism — Phase D4 Data Viewer (sico:user/csv-io@1.0.0 + sico:user/dataframe@1.0.0 + ui@2.0.0)
+// Zero hardcoded computed metrics: every dimension, filtered row, sorted order, and group aggregation
+// is produced at runtime by the signed pure-Sico packages pinned in `sico-lock.json`.
+
+record ScriptInput:
+  field arguments: List[Text]
+  field stdin: Bytes
+end record
+
+record ScriptOutput:
+  field stdout: Bytes
+  field stderr: Bytes
+  field exit_code: I64
+end record
+
+enum ScriptErrorCode:
+  case InvalidInput
+  case ResourceLimit
+  case DomainError
+  case Cancelled
+end enum
+
+record ScriptError:
+  field code: ScriptErrorCode
+  field message: Text
+end record
+
+enum ui_role:
+  case primary
+  case secondary
+end enum
+
+enum ui_event:
+  case click(id: U64)
+  case select(handle: U64, index: U64)
+  case closed
+  case focus(id: U64)
+end enum
+
+interface CsvIo version 1:
+  function validate(data: Bytes) returns Result[Text, Text]
+  function canonical_emit(data: Bytes) returns Result[Bytes, Text]
+  function get_cell(data: Bytes, row: U64, col: U64) returns Result[Text, Text]
+  function row_count(data: Bytes) returns Result[Text, Text]
+  function col_count(data: Bytes) returns Result[Text, Text]
+end interface
+
+interface Dataframe version 1:
+  function from_csv(csv_bytes: Bytes, dtypes_csv: Text, null_token: Text) returns Result[Bytes, Text]
+  function to_csv(df: Bytes, null_token: Text) returns Result[Bytes, Text]
+  function validate(df: Bytes) returns Result[Text, Text]
+  function select(df: Bytes, cols_csv: Text) returns Result[Bytes, Text]
+  function filter_eq(df: Bytes, col_name: Text, value: Text) returns Result[Bytes, Text]
+  function filter_gt(df: Bytes, col_name: Text, value: Text) returns Result[Bytes, Text]
+  function with_column(df: Bytes, name: Text, dtype: Text, validity_bits: Text, values_csv: Text) returns Result[Bytes, Text]
+  function sort(df: Bytes, col_name: Text, descending: Bool) returns Result[Bytes, Text]
+  function group_by(df: Bytes, key_col: Text, val_col: Text, agg: Text) returns Result[Bytes, Text]
+  function join(left: Bytes, right: Bytes, key_col: Text, how: Text) returns Result[Bytes, Text]
+  function drop_null(df: Bytes, col_name: Text) returns Result[Bytes, Text]
+  function fill_null(df: Bytes, col_name: Text, fill_value: Text) returns Result[Bytes, Text]
+end interface
+
+use pkg csv_io version 1 expose CsvIo
+use pkg dataframe version 1 expose Dataframe
+
+function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
+  return error(ScriptError(code: ScriptErrorCode.DomainError, message: message))
+end function
+
+function present() returns Text:
+  match sico.ui.run():
+    case ok(_):
+      return ""
+    case error(name):
+      return name
+  end match
+end function
+
+function text_eq(a: Text, b: Text) returns Bool:
+  return sico.bytes.equal(sico.text.encode(a), sico.text.encode(b))
+end function
+
+function get_text(items: List[Text], idx: U64) returns Text:
+  match sico.list.get(items, idx):
+    case ok(v):
+      return v
+    case error(_):
+      return ""
+  end match
+end function
+
+function parse_tab_arg(s: Text) returns U64:
+  if text_eq(s, "1"):
+    return U64.literal(1)
+  end if
+  if text_eq(s, "2"):
+    return U64.literal(2)
+  end if
+  return U64.literal(0)
+end function
+
+function is_dump_mode(args: List[Text]) returns Bool:
+  let argc = sico.list.length(args)
+  if U64.equal(argc, U64.literal(1)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(f1):
+        if text_eq(f1, "--dump"):
+          return true
+        end if
+        return text_eq(f1, "--dump-error")
+      case error(_):
+        return false
+    end match
+  end if
+  if U64.equal(argc, U64.literal(2)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(f2):
+        return text_eq(f2, "--dump-tab")
+      case error(_):
+        return false
+    end match
+  end if
+  return false
+end function
+
+function is_error_mode(args: List[Text]) returns Bool:
+  let argc = sico.list.length(args)
+  if U64.equal(argc, U64.literal(1)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(fe):
+        return text_eq(fe, "--dump-error")
+      case error(_):
+        return false
+    end match
+  end if
+  return false
+end function
+
+function initial_tab(args: List[Text]) returns U64:
+  let argc = sico.list.length(args)
+  if U64.equal(argc, U64.literal(2)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(ft):
+        if text_eq(ft, "--dump-tab"):
+          match sico.list.get(args, U64.literal(1)):
+            case ok(tv):
+              return parse_tab_arg(tv)
+            case error(_):
+              return U64.literal(0)
+          end match
+        end if
+        return U64.literal(0)
+      case error(_):
+        return U64.literal(0)
+    end match
+  end if
+  return U64.literal(0)
+end function
+
+function default_csv() returns Bytes:
+  return sico.text.encode("团队,成员,分数\n核心,\"张,三\",92\n界面,李四,88\n核心,NULL,76\n界面,王五,NULL\n数据,赵六,95\n核心,周七,84")
+end function
+
+function malformed_csv() returns Bytes:
+  return sico.text.encode("a,b\n\"unclosed,1")
+end function
+
+function decode_text(data: Bytes) returns Text:
+  if sico.bytes.is_utf8(data):
+    return sico.bytes.utf8_decode(data)
+  end if
+  return "<non-utf8>"
+end function
+
+function first_semicolon_part(s: Text) returns Text:
+  let raw = sico.text.encode(s)
+  let n = sico.bytes.length(raw)
+  let i = U64.literal(0)
+  while U64.less_than(i, n):
+    let b = sico.bytes.at(raw, i, I64.literal(0))
+    if I64.equal(b, I64.literal(59)):
+      match sico.bytes.slice(raw, U64.literal(0), i):
+        case ok(head):
+          return decode_text(head)
+        case error(_):
+          return s
+      end match
+    end if
+    match U64.checked_add(i, U64.literal(1)):
+      case ok(ni):
+        set i = ni
+      case error(_):
+        set i = n
+    end match
+  end while
+  return s
+end function
+
+function parse_u64_simple(s: Text) returns U64:
+  let raw = sico.text.encode(s)
+  let n = sico.bytes.length(raw)
+  let acc = U64.literal(0)
+  let i = U64.literal(0)
+  while U64.less_than(i, n):
+    let b = sico.bytes.at(raw, i, I64.literal(48))
+    if I64.less_than(b, I64.literal(48)):
+      return acc
+    end if
+    if I64.less_than(I64.literal(57), b):
+      return acc
+    end if
+    match I64.checked_sub(b, I64.literal(48)):
+      case error(_):
+        return acc
+      case ok(d):
+        match U64.checked_mul(acc, U64.literal(10)):
+          case error(_):
+            return acc
+          case ok(scaled):
+            match U64.checked_add(scaled, sico.u64.from_i64(d)):
+              case error(_):
+                return acc
+              case ok(next_acc):
+                set acc = next_acc
+            end match
+        end match
+    end match
+    match U64.checked_add(i, U64.literal(1)):
+      case ok(ni):
+        set i = ni
+      case error(_):
+        set i = n
+    end match
+  end while
+  return acc
+end function
+
+function render_error_window(err_class: Text, dump_mode: Bool) returns Result[ScriptOutput, ScriptError]:
+  match sico.ui.window("Sico Prism — Data Viewer (Phase D4)", I64.literal(960), I64.literal(640)):
+    case ok(win):
+      match sico.ui.column(win):
+        case ok(root):
+          let _t = sico.ui.text(root, "Sico Prism · Data Viewer  [csv-io@1.0.0 + dataframe@1.0.0 + ui@2.0.0]")
+          let _sub = sico.ui.text(root, "Fail-Closed 拒绝视图 · 非法 CSV 输入在构造表格前被类型化拦截")
+          let _div = sico.ui.divider(root)
+          match sico.ui.card(root):
+            case ok(ecard):
+              let _et = sico.ui.text(ecard, "错误：输入校验未通过（零静默回退 / 零猜测修复）")
+              let _ed = sico.ui.divider(ecard)
+              let _ec = sico.ui.text(ecard, sico.text.concat("错误: 拒绝类 ", err_class))
+              let _em = sico.ui.text(ecard, "来源包：sico:user/csv-io@1.0.0 / sico:user/dataframe@1.0.0（零宿主权限）")
+              let _ei = sico.ui.text(ecard, "示例输入：a,b / \"unclosed,1（未闭合双引号）")
+              match sico.ui.row(ecard):
+                case ok(erow):
+                  let _b1 = sico.ui.button_role(erow, "返回安全默认数据", ui_role.primary)
+                  let _b2 = sico.ui.button_role(erow, "查看 CSV 合同", ui_role.secondary)
+                case error(name):
+                  return fail(name)
+              end match
+            case error(name):
+              return fail(name)
+          end match
+          match sico.ui.run():
+            case ok(_):
+              if dump_mode:
+                return ok(ScriptOutput(stdout: sico.text.encode(sico.text.concat("data-viewer-error-ok:", err_class)), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+              end if
+              return ok(ScriptOutput(stdout: sico.text.encode("data-viewer-error-closed"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+            case error(name):
+              return fail(name)
+          end match
+        case error(name):
+          return fail(name)
+      end match
+    case error(name):
+      return fail(name)
+  end match
+end function
+
+function add_lines(parent: U64, text: Text) returns Bool:
+  let lines = sico.text.split_lines(text)
+  let n = sico.list.length(lines)
+  let i = U64.literal(0)
+  while U64.less_than(i, n):
+    let line = get_text(lines, i)
+    let _lt = sico.ui.text(parent, line)
+    match U64.checked_add(i, U64.literal(1)):
+      case ok(ni):
+        set i = ni
+      case error(_):
+        set i = n
+    end match
+  end while
+  return true
+end function
+
+function render_group_card(parent: U64, title: Text, agg_bytes: Bytes) returns Result[Bool, Text]:
+  match sico.ui.card(parent):
+    case ok(gcard):
+      let lines = sico.text.split_lines(decode_text(agg_bytes))
+      let n = sico.list.length(lines)
+      let summary = ""
+      let i = U64.literal(3)
+      while U64.less_than(i, n):
+        if U64.equal(sico.text.length(summary), U64.literal(0)):
+          set summary = get_text(lines, i)
+        else:
+          set summary = sico.text.concat(summary, sico.text.concat("  |  ", get_text(lines, i)))
+        end if
+        match U64.checked_add(i, U64.literal(1)):
+          case ok(ni):
+            set i = ni
+          case error(_):
+            set i = n
+        end match
+      end while
+      let _gt = sico.ui.text(gcard, sico.text.concat(title, sico.text.concat("  =>  ", summary)))
+      return ok(true)
+    case error(e):
+      return error(e)
+  end match
+end function
+
+function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
+  let dump_mode = is_dump_mode(input.arguments)
+  let start_tab = initial_tab(input.arguments)
+  let raw_csv = default_csv()
+  if is_error_mode(input.arguments):
+    set raw_csv = malformed_csv()
+  else:
+    if U64.less_than(U64.literal(0), sico.bytes.length(input.stdin)):
+      set raw_csv = input.stdin
+    end if
+  end if
+
+  // ---- Step 1: Real csv-io@1.0.0 validation & canonical emission ----
+  let csv_dims = ""
+  match csv_io.validate(raw_csv):
+    case error(e_val):
+      return render_error_window(e_val, dump_mode)
+    case ok(dims):
+      set csv_dims = dims
+  end match
+
+  let csv_rows = "0"
+  match csv_io.row_count(raw_csv):
+    case error(e_rc):
+      return render_error_window(e_rc, dump_mode)
+    case ok(rc):
+      set csv_rows = rc
+  end match
+
+  let csv_cols = "0"
+  match csv_io.col_count(raw_csv):
+    case error(e_cc):
+      return render_error_window(e_cc, dump_mode)
+    case ok(cc):
+      set csv_cols = cc
+  end match
+
+  let canon_csv = raw_csv
+  match csv_io.canonical_emit(raw_csv):
+    case error(e_emit):
+      return render_error_window(e_emit, dump_mode)
+    case ok(emitted):
+      set canon_csv = emitted
+  end match
+
+  // ---- Step 2: Real dataframe@1.0.0 load, validate, filter, sort, group_by ----
+  let df_bytes = raw_csv
+  match dataframe.from_csv(raw_csv, "text,text,i64", "NULL"):
+    case error(e_df):
+      return render_error_window(e_df, dump_mode)
+    case ok(loaded):
+      set df_bytes = loaded
+  end match
+
+  let df_schema = ""
+  match dataframe.validate(df_bytes):
+    case error(e_dv):
+      return render_error_window(e_dv, dump_mode)
+    case ok(sc_txt):
+      set df_schema = sc_txt
+  end match
+
+  let df_non_null = df_bytes
+  match dataframe.drop_null(df_bytes, "分数"):
+    case error(e_dn):
+      return render_error_window(e_dn, dump_mode)
+    case ok(dropped):
+      set df_non_null = dropped
+  end match
+
+  let valid_rows_num = U64.literal(0)
+  let total_rows_num = U64.literal(0)
+  match dataframe.validate(df_non_null):
+    case error(_):
+      set valid_rows_num = U64.literal(0)
+    case ok(nn_info):
+      set valid_rows_num = parse_u64_simple(first_semicolon_part(nn_info))
+  end match
+  set total_rows_num = parse_u64_simple(first_semicolon_part(df_schema))
+
+  let df_hi_sorted = df_bytes
+  match dataframe.filter_gt(df_bytes, "分数", "85"):
+    case error(e_fg):
+      return render_error_window(e_fg, dump_mode)
+    case ok(filtered):
+      match dataframe.sort(filtered, "分数", true):
+        case error(e_sr):
+          return render_error_window(e_sr, dump_mode)
+        case ok(sorted):
+          set df_hi_sorted = sorted
+      end match
+  end match
+
+  let grp_count = df_bytes
+  let grp_sum = df_bytes
+  let grp_min = df_bytes
+  let grp_max = df_bytes
+  match dataframe.group_by(df_bytes, "团队", "分数", "count"):
+    case error(e_gc):
+      return render_error_window(e_gc, dump_mode)
+    case ok(gc_res):
+      set grp_count = gc_res
+  end match
+  match dataframe.group_by(df_bytes, "团队", "分数", "sum"):
+    case error(e_gs):
+      return render_error_window(e_gs, dump_mode)
+    case ok(gs_res):
+      set grp_sum = gs_res
+  end match
+  match dataframe.group_by(df_bytes, "团队", "分数", "min"):
+    case error(e_gmin):
+      return render_error_window(e_gmin, dump_mode)
+    case ok(gmin_res):
+      set grp_min = gmin_res
+  end match
+  match dataframe.group_by(df_bytes, "团队", "分数", "max"):
+    case error(e_gmax):
+      return render_error_window(e_gmax, dump_mode)
+    case ok(gmax_res):
+      set grp_max = gmax_res
+  end match
+
+  // ---- Step 3: Build ui@2.0.0 3-tab dashboard ----
+  match sico.ui.window("Sico Prism — Data Viewer (Phase D4)", I64.literal(960), I64.literal(640)):
+    case ok(window):
+      match sico.ui.column(window):
+        case ok(root):
+          let _title = sico.ui.text(root, "Sico Prism · Data Viewer  [csv-io@1.0.0 + dataframe@1.0.0 + ui@2.0.0]")
+          let _sub = sico.ui.text(root, "真实 Wasm Component 包实时计算 · 零硬编码统计值 · 零宿主 I/O 权限")
+          let _top_div = sico.ui.divider(root)
+          match sico.ui.tabs(root):
+            case ok(tabs):
+              // ---- Tab 0: 数据概览 ----
+              match sico.ui.column(tabs):
+                case ok(tab0):
+                  let _l0 = sico.ui.set_text(tab0, "数据概览")
+                  match sico.ui.card(tab0):
+                    case ok(scard):
+                      let _st = sico.ui.text(scard, "CSV 与列式表校验摘要（来自 csv_io / dataframe 实时返回值）")
+                      let _sd = sico.ui.divider(scard)
+                      let meta1 = sico.text.concat("csv_io.validate => ", sico.text.concat(csv_dims, sico.text.concat("  (rows=", sico.text.concat(csv_rows, sico.text.concat(", cols=", sico.text.concat(csv_cols, ")"))))))
+                      let _m1 = sico.ui.text(scard, meta1)
+                      let meta2 = sico.text.concat("dataframe.validate => ", df_schema)
+                      let _m2 = sico.ui.text(scard, meta2)
+                      let meta3 = sico.text.concat("非空有效分数行数（drop_null）=> ", sico.text.concat(sico.u64.to_text(valid_rows_num), sico.text.concat(" / ", sico.u64.to_text(total_rows_num))))
+                      let _m3 = sico.ui.text(scard, meta3)
+                      match sico.ui.progress(scard):
+                        case ok(prog):
+                          let _sp = sico.ui.set_progress(prog, valid_rows_num, total_rows_num)
+                        case error(name):
+                          return fail(name)
+                      end match
+                      match sico.ui.row(scard):
+                        case ok(srow):
+                          let _b_ref = sico.ui.button_role(srow, "导出规范 CSV", ui_role.primary)
+                          let _b_grp = sico.ui.button_role(srow, "查看分组统计", ui_role.secondary)
+                        case error(name):
+                          return fail(name)
+                      end match
+                    case error(name):
+                      return fail(name)
+                  end match
+                  match sico.ui.card(tab0):
+                    case ok(hcard):
+                      let _ht = sico.ui.text(hcard, "高分筛选与降序结果：filter_gt(\"分数\", \"85\") -> sort(\"分数\", desc)")
+                      let _hd = sico.ui.divider(hcard)
+                      let hi_lines = sico.text.split_lines(decode_text(df_hi_sorted))
+                      let _hi_hdr = sico.ui.text(hcard, sico.text.concat(get_text(hi_lines, U64.literal(0)), sico.text.concat(" · ", sico.text.concat(get_text(hi_lines, U64.literal(1)), sico.text.concat(" · ", get_text(hi_lines, U64.literal(2)))))))
+                      let _hi_c0 = sico.ui.text(hcard, get_text(hi_lines, U64.literal(3)))
+                      let _hi_c1 = sico.ui.text(hcard, get_text(hi_lines, U64.literal(4)))
+                      let _hi_c2 = sico.ui.text(hcard, get_text(hi_lines, U64.literal(5)))
+                    case error(name):
+                      return fail(name)
+                  end match
+                case error(name):
+                  return fail(name)
+              end match
+
+              // ---- Tab 1: 分组统计 ----
+              match sico.ui.column(tabs):
+                case ok(tab1):
+                  let _l1 = sico.ui.set_text(tab1, "分组统计")
+                  let _g1t = sico.ui.text(tab1, "group_by(\"团队\", \"分数\", agg) · 首见键顺序 · 自动跳过 NULL（真实 SDF1 输出）")
+                  match render_group_card(tab1, "count（非空计数）", grp_count):
+                    case error(name):
+                      return fail(name)
+                    case ok(_):
+                  end match
+                  match render_group_card(tab1, "sum（checked 求和）", grp_sum):
+                    case error(name):
+                      return fail(name)
+                    case ok(_):
+                  end match
+                  match render_group_card(tab1, "min（最小值）", grp_min):
+                    case error(name):
+                      return fail(name)
+                    case ok(_):
+                  end match
+                  match render_group_card(tab1, "max（最大值）", grp_max):
+                    case error(name):
+                      return fail(name)
+                    case ok(_):
+                  end match
+                  let _gnote = sico.ui.text(tab1, "注：mean / std / f64 按 RFC-0066 随 Float64 后端支持延后并显式拒绝。")
+                case error(name):
+                  return fail(name)
+              end match
+
+              // ---- Tab 2: 原始与校验 ----
+              match sico.ui.column(tabs):
+                case ok(tab2):
+                  let _l2 = sico.ui.set_text(tab2, "原始与校验")
+                  match sico.ui.card(tab2):
+                    case ok(rcard):
+                      let _rt = sico.ui.text(rcard, "csv_io.canonical_emit 与 SDF1 列式线格式实时输出")
+                      let _rd = sico.ui.divider(rcard)
+                      match sico.ui.scroll(rcard, I64.literal(880), I64.literal(340)):
+                        case ok(rsc):
+                          let _rso = sico.ui.set_scroll_offset(rsc, U64.literal(0), U64.literal(0))
+                          let _rh1 = sico.ui.text(rsc, "[canonical CSV]")
+                          let _ok_csv = add_lines(rsc, decode_text(canon_csv))
+                          let _rdiv = sico.ui.divider(rsc)
+                          let _rh2 = sico.ui.text(rsc, "[SDF1 columnar]")
+                          let _ok_sdf = add_lines(rsc, decode_text(df_bytes))
+                        case error(name):
+                          return fail(name)
+                      end match
+                    case error(name):
+                      return fail(name)
+                  end match
+                case error(name):
+                  return fail(name)
+              end match
+
+              let _at = sico.ui.set_active_tab(tabs, start_tab)
+              match sico.ui.run():
+                case ok(_):
+                  if dump_mode:
+                    return ok(ScriptOutput(stdout: sico.text.encode("data-viewer-dump-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+                  end if
+                  let stop = ""
+                  while U64.equal(sico.text.length(stop), U64.literal(0)):
+                    match sico.ui.wait_event(U64.literal(1000)):
+                      case some(event):
+                        match event:
+                          case ui_event.closed:
+                            set stop = "closed"
+                          case ui_event.click(_):
+                            set stop = present()
+                          case ui_event.select(_, _):
+                            set stop = present()
+                          case ui_event.focus(_):
+                            set stop = present()
+                        end match
+                      case none:
+                    end match
+                  end while
+                  return ok(ScriptOutput(stdout: sico.text.encode("data-viewer-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+                case error(name):
+                  return fail(name)
+              end match
+            case error(name):
+              return fail(name)
+          end match
+        case error(name):
+          return fail(name)
+      end match
+    case error(name):
+      return fail(name)
+  end match
+end function
