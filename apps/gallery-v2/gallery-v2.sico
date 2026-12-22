@@ -26,6 +26,22 @@ enum ui_role:
   case secondary
 end enum
 
+enum ui_event:
+  case click(id: U64)
+  case select(handle: U64, index: U64)
+  case closed
+  case focus(id: U64)
+end enum
+
+function present() returns Text:
+  match sico.ui.run():
+    case ok(_):
+      return ""
+    case error(name):
+      return name
+  end match
+end function
+
 /// Minimal fail-closed helper returning a typed DomainError.
 function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
   return error(ScriptError(code: ScriptErrorCode.DomainError, message: message))
@@ -164,6 +180,23 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                   if is_dump_mode(input.arguments):
                     return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-dump-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
                   end if
+                  let stop = ""
+                  while U64.equal(sico.text.length(stop), U64.literal(0)):
+                    match sico.ui.wait_event(U64.literal(1000)):
+                      case some(event):
+                        match event:
+                          case ui_event.closed:
+                            set stop = "closed"
+                          case ui_event.click(_):
+                            set stop = present()
+                          case ui_event.select(_, _):
+                            set stop = present()
+                          case ui_event.focus(_):
+                            set stop = present()
+                        end match
+                      case none:
+                    end match
+                  end while
                   return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
                 case error(name):
                   return fail(name)
