@@ -11,14 +11,14 @@ SUN-NOTE
 1.100.0-x86_64-pc-windows-gnu
 `
 - **sico HEAD**：`
-d7a50b5
+6419373
 `
 - **二进制 SHA-256**：
   - `sico.exe`: `
-7795978f45649c8178d136f11729ebe8ea16d5ecb5db9aa69d2172ea315f86ec
+0111fd0a5bd5d8d378c2fd4d0d3f31611f32f65fa08887d718f1e51223262477
 `
   - `sico-runner.exe`: `
-766718a59d9d43a5f5ab9d7e89ba06c75844fbd045d5025d6e5f5707ccd5d9bb
+829f3e79fb52b29f27f7fac5f08af575204141f732dbb4621c681d75ae68a136
 `
   - `apps/gallery-v2/gallery-v2.wasm`: `
 3100a8dd10ec8acdbbcd7a86aa5896c11d40ed5eaa8533cf0ddc7ed13701dbee
@@ -38,14 +38,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-gallery-v2.ps1
 
 | 文件 | 状态 / 页签 | 尺寸 | DPI | 主题 | BGRA8 SHA-256 | PNG SHA-256 |
 |---|---|---|---|---|---|---|
-| `tab0-overview-terracotta-mica.png` | Tab 0 总览 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `9ab33841707888d2e72d315e431452fc94ae297457e4e7618dd371e1de847ed1` | `a28cda4fda8d900efdc3ca5a28d8ab4f091bdd7026983807087b815627377952` |
-| `tab0-overview-cobalt-prism.png` | Tab 0 总览 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `825cd15bbf8f33b0ef2499a70a95f707db7e6ea9ac3093c717d188f3b5d66562` | `711e58b9e19d0d5430b74c7b5a83e0aa183eff09b5fb69eb88aed1020affe8ea` |
-| `tab0-overview-terracotta-glass.png` | Tab 0 总览 · Terracotta + Glass | `960×640` | `offline-96` | `terracotta-glass` | `75573eb56cf16facb6653b62fac51b0d31f356f8ba37b9a1948609385cf951fa` | `737efdd24d680220f1d58db0b2ba1fdd3af6f9beb3ec8e214fea1e26922ce836` |
-| `tab1-controls.png` | Tab 1 基础控件 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `d17acedd4b33ee678a034394542e4b79a0e59c95eb2eb2afe578acd51386f687` | `1d8a6fb1d1a29c0cc2bbdf861d37313110166fe67742a46ebd1492361fac9936` |
-| `tab2-layout.png` | Tab 2 布局与滚动 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `4d00495eb76d64ba349820c4dfa639eef82c253a1060e0a2a93acb0263d14240` | `2617d6322f6d4d387e6c58f1c9fccb1cd9677ff29341c7baa24d4386fc95c378` |
-| `tab3-feedback.png` | Tab 3 反馈与媒体 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `a32f837f8ffbbacd45a73f87bc07341e7889a03bdec2cf29478749cdaaf0b41d` | `433a2518ed63b82c15a2332bf2c7a88df206f8488f7664417c4ae7ba94d1f815` |
-| `tab4-tokens.png` | Tab 4 设计令牌 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `3d82f0a2a01146d69b1c534790ac2fd2cf50ee36d815385b9c948b48baa5b448` | `bc14b2d5b8cd14ca53802945c88669d9676df90cb31098b4c3610b3d14d5795d` |
+| `tab0-overview-cobalt-mica.png` | Tab 0 总览 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `f002f6f5c552101af012aa47459d422230a18e20cbce2ef282042a49861400cf` | `649f8f9cce4b29d5b14aa58821b1f9537c86003f6d3aa6576f0fc3c87d0fa51b` |
+| `tab0-overview-cobalt-prism.png` | Tab 0 总览 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `fbae0ceed49b825cc0b658fa80e2f0fe69f258e555b2ec36a9227fd609bf12d4` | `def0904c6677127f947117997276f581a79083634e6cc3992c547660b55903e2` |
+| `tab0-overview-cobalt-glass.png` | Tab 0 总览 · Cobalt + Glass | `960×640` | `offline-96` | `cobalt-glass` | `a5be745733ee00b71c68f92dd31226f458a2977bfcb01e46019652115e34bd89` | `1e2f3d6a86072adf668c897097fd8c76a38a07864e8294ad766b21908d144359` |
+| `tab0-overview-terracotta-mica.png` | Tab 0 总览 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `dcc320b830a9e509b60248ee0e6568b91fe2f90f060710e1a0a330f1f5fb444e` | `3689eb4daf3858cc29c1e985a665c79fe1f7d40ee5cfcc774a55b601f24c2893` |
+| `tab0-overview-terracotta-glass.png` | Tab 0 总览 · Terracotta + Glass | `960×640` | `offline-96` | `terracotta-glass` | `ad8833137d3316ac5732459dacf8b0401cb2fcf260e0e4e34d56c8a8fec65c47` | `b9c6e737c56ccd912f5de0dc81eb7c385bb8e64f50da309e958488a25499760d` |
+| `tab1-controls.png` | Tab 1 基础控件 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `cf5835059c03422639133498b38089fb164b8d557daa3d8e0e078803bca6a09d` | `b3f5b62a441fefb676f491b2baa811718e056237b00b983395de7a74f62e80ae` |
+| `tab2-layout.png` | Tab 2 布局与滚动 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `da9aaa193f33cff3c1ccc9d5de2bd97f137b44493524b113315f8a76aeb384a5` | `2bc121fa7d7cfeb891251821e3effa9c329f7e7e51730bc4fa2130985af76304` |
+| `tab3-feedback.png` | Tab 3 反馈与媒体 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `763478742ecfd8f81e5cdef2f932c33ccc40fd954fa52f1eed28fd553bd0ec2c` | `d3320a6b4712cd605398faad0c8d4ef3d691565a5d35d9ddfe234ea285c34756` |
+| `tab4-tokens.png` | Tab 4 设计令牌 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `c8b49f8360d572aa86a51c966d44be5d4a05113d60c0c032c5d75f05ddf009ae` | `1589fd9369ae7bf93153623a1744257eb6870b938cb76b6b5a71a61bfeb2fa9c` |
 
 ## 目视审核
 
-- 所有 6 张 PNG 经图像读取逐张核对（见交付报告）。
+- 所有 9 张 PNG 经图像读取逐张核对（`Noto Sans SC` + 方案 1 配色，见交付报告）。

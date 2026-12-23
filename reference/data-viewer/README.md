@@ -11,14 +11,14 @@ SUN-NOTE
 1.100.0-x86_64-pc-windows-gnu
 `
 - **sico HEAD**：`
-d7a50b5
+6419373
 `
 - **二进制与包 SHA-256**：
   - `sico.exe`: `
-7795978f45649c8178d136f11729ebe8ea16d5ecb5db9aa69d2172ea315f86ec
+0111fd0a5bd5d8d378c2fd4d0d3f31611f32f65fa08887d718f1e51223262477
 `
   - `sico-runner.exe`: `
-766718a59d9d43a5f5ab9d7e89ba06c75844fbd045d5025d6e5f5707ccd5d9bb
+829f3e79fb52b29f27f7fac5f08af575204141f732dbb4621c681d75ae68a136
 `
   - `apps/data-viewer/data-viewer.wasm`: `
 74b23b28ffeb696189341e501084390c7ff846ea39da51ea37334c5756291500
@@ -41,9 +41,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-data-viewer.ps1
 
 | 文件 | 状态 / 页签 | 尺寸 | DPI | 主题 | BGRA8 SHA-256 | PNG SHA-256 |
 |---|---|---|---|---|---|---|
-| `tab0-overview-terracotta-mica.png` | Tab 0 数据概览（校验/有效行比例/高分排序）· Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `8764cdd2f83e231b95756df2214cb63ea4296f46502300b6d492b1fbad20c8bd` | `6e7245c8ae9dbfae7c762d742c33be9d10daf8a5d3df4521f638becd8e57b52f` |
-| `tab1-grouped-cobalt-prism.png` | Tab 1 分组统计（count/sum/min/max）· Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `cccc74ebcb56032c2a88cc834dde5153572357bbce9ecfddbec6f350671b4be3` | `0007687b3b7eee054bdff494fd80563961257ffec54ac23dd8be9685ddf36071` |
-| `error-invalid-csv.png` | Fail-Closed 拒绝视图（csv.invalid-quote）· Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `6974ca4d3df1313843c6d299988e8c25d4308d83d3118b45ade6553e5f48db08` | `dbc1067e4ffff9ca70555716d935f72935901fa1cd81439e48ab993c82bce5d4` |
+| `tab0-overview-cobalt-mica.png` | Tab 0 数据概览（校验/有效行比例/高分排序）· Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `304e16d2eca469267859185778a41aa32916dafa0e05c7a8f4c65208465cbc08` | `90aee61d1e4256db4fe81b0973295a359c4dbf6d40301e81063018b95d0a8433` |
+| `tab1-grouped-cobalt-prism.png` | Tab 1 分组统计（count/sum/min/max）· Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `9d05ff4a3d864bdfb6846926ab6f8d7e7f4d2a78279a848b590c76da37ed7df5` | `61db7c765fffb563b800b4962ec36fd38dc410e644c815728645096e5f145947` |
+| `error-invalid-csv.png` | Fail-Closed 拒绝视图（csv.invalid-quote）· Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `5e19984cecc27620fff1dd8845ae937b77408f43998a3c7739091e384b16e41c` | `530521471ad4fce77845fc1ccd51c63078241dc58da44593242210a3e90d5c9c` |
 
 ## 目视审核
 

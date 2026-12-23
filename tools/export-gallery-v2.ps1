@@ -115,13 +115,15 @@ try {
     Write-Output "GALLERY_V2_DEFAULT_DENY_OK exit=121"
 
     $frames = @(
-        @{ File = 'tab0-overview-terracotta-mica.png';  Theme = 'terracotta-mica';  Tab = '0'; Desc = 'Tab 0 总览 · Terracotta + Mica' },
+        @{ File = 'tab0-overview-cobalt-mica.png';      Theme = 'cobalt-mica';      Tab = '0'; Desc = 'Tab 0 总览 · Cobalt + Mica' },
         @{ File = 'tab0-overview-cobalt-prism.png';     Theme = 'cobalt-prism';     Tab = '0'; Desc = 'Tab 0 总览 · Cobalt + Prism' },
+        @{ File = 'tab0-overview-cobalt-glass.png';     Theme = 'cobalt-glass';     Tab = '0'; Desc = 'Tab 0 总览 · Cobalt + Glass' },
+        @{ File = 'tab0-overview-terracotta-mica.png';  Theme = 'terracotta-mica';  Tab = '0'; Desc = 'Tab 0 总览 · Terracotta + Mica' },
         @{ File = 'tab0-overview-terracotta-glass.png'; Theme = 'terracotta-glass'; Tab = '0'; Desc = 'Tab 0 总览 · Terracotta + Glass' },
-        @{ File = 'tab1-controls.png';                 Theme = 'terracotta-mica'; Tab = '1'; Desc = 'Tab 1 基础控件 · Terracotta + Mica' },
-        @{ File = 'tab2-layout.png';                   Theme = 'terracotta-mica'; Tab = '2'; Desc = 'Tab 2 布局与滚动 · Terracotta + Mica' },
-        @{ File = 'tab3-feedback.png';                 Theme = 'terracotta-mica'; Tab = '3'; Desc = 'Tab 3 反馈与媒体 · Terracotta + Mica' },
-        @{ File = 'tab4-tokens.png';                   Theme = 'terracotta-mica'; Tab = '4'; Desc = 'Tab 4 设计令牌 · Terracotta + Mica' }
+        @{ File = 'tab1-controls.png';                  Theme = 'cobalt-mica';      Tab = '1'; Desc = 'Tab 1 基础控件 · Cobalt + Mica' },
+        @{ File = 'tab2-layout.png';                    Theme = 'cobalt-mica';      Tab = '2'; Desc = 'Tab 2 布局与滚动 · Cobalt + Mica' },
+        @{ File = 'tab3-feedback.png';                  Theme = 'cobalt-mica';      Tab = '3'; Desc = 'Tab 3 反馈与媒体 · Cobalt + Mica' },
+        @{ File = 'tab4-tokens.png';                    Theme = 'cobalt-mica';      Tab = '4'; Desc = 'Tab 4 设计令牌 · Cobalt + Mica' }
     )
 
     $sicoHead = (& git -C $sicoRoot rev-parse --short HEAD).Trim()
@@ -181,7 +183,7 @@ try {
         '',
         '## 目视审核',
         '',
-        '- 所有 6 张 PNG 经图像读取逐张核对（见交付报告）。'
+        '- 所有 9 张 PNG 经图像读取逐张核对（`Noto Sans SC` + 方案 1 配色，见交付报告）。'
     )
     $readmePath = Join-Path $OutDir 'README.md'
     [System.IO.File]::WriteAllText($readmePath, ($readmeLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))

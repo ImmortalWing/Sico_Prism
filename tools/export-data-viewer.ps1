@@ -104,7 +104,7 @@ try {
     Write-Output "DATA_VIEWER_DEFAULT_DENY_OK exit=121"
 
     $frames = @(
-        @{ File = 'tab0-overview-terracotta-mica.png'; Theme = 'terracotta-mica'; AppArgs = @('--dump-tab', '0'); Desc = 'Tab 0 数据概览（校验/有效行比例/高分排序）· Terracotta + Mica' },
+        @{ File = 'tab0-overview-cobalt-mica.png';     Theme = 'cobalt-mica';     AppArgs = @('--dump-tab', '0'); Desc = 'Tab 0 数据概览（校验/有效行比例/高分排序）· Cobalt + Mica' },
         @{ File = 'tab1-grouped-cobalt-prism.png';     Theme = 'cobalt-prism';    AppArgs = @('--dump-tab', '1'); Desc = 'Tab 1 分组统计（count/sum/min/max）· Cobalt + Prism' },
         @{ File = 'error-invalid-csv.png';             Theme = 'terracotta-mica'; AppArgs = @('--dump-error');    Desc = 'Fail-Closed 拒绝视图（csv.invalid-quote）· Terracotta + Mica' }
     )
