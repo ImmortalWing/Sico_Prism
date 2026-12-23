@@ -55,7 +55,7 @@ function Invoke-Convert {
     }
     $previousEap = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $text = @(& $script:Runner @arguments -- --convert $InputName $OutputName 2>&1)
+    $text = @("" | & $script:Runner @arguments -- --convert $InputName $OutputName 2>&1)
     $exitCode = $LASTEXITCODE
     $ErrorActionPreference = $previousEap
     return [pscustomobject]@{

@@ -39,14 +39,14 @@ try {
         $wasm
     )
     $output1 = Join-Path $testRoot 'output-1.png'
-    $first = @(& $runner @common -- --convert 'input.png' 'output-1.png')
+    $first = @("" | & $runner @common -- --convert 'input.png' 'output-1.png')
     if ($LASTEXITCODE -ne 0) { throw "first conversion failed: $($first -join "`n")" }
     if (-not (Test-Path -LiteralPath $output1 -PathType Leaf)) {
         throw "converter produced no output: $($first -join "`n")"
     }
 
     $output2 = Join-Path $testRoot 'output-2.png'
-    $second = @(& $runner @common -- --convert 'input.png' 'output-2.png')
+    $second = @("" | & $runner @common -- --convert 'input.png' 'output-2.png')
     if ($LASTEXITCODE -ne 0) { throw "second conversion failed: $($second -join "`n")" }
     $hash1 = (Get-FileHash -LiteralPath $output1 -Algorithm SHA256).Hash
     $hash2 = (Get-FileHash -LiteralPath $output2 -Algorithm SHA256).Hash
@@ -56,7 +56,7 @@ try {
     $bad = Join-Path $testRoot 'bad.png'
     [System.IO.File]::WriteAllBytes($bad, [byte[]]@(0, 1, 2, 3, 4, 5, 6, 7))
     $badOutput = Join-Path $testRoot 'bad-output.png'
-    $badResult = @(& $runner @common -- --convert 'bad.png' 'bad-output.png')
+    $badResult = @("" | & $runner @common -- --convert 'bad.png' 'bad-output.png')
     if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $badOutput)) {
         throw 'bad signature produced an output file'
     }
@@ -66,7 +66,7 @@ try {
     if (Test-Path -LiteralPath $badOutput) { throw 'bad signature left an output file' }
     Write-Output '[PASS] bad signature typed refusal without output'
 
-    $uiResult = @(& $runner @common -- 'ui-smoke')
+    $uiResult = @("" | & $runner @common -- 'ui-smoke')
     if ($LASTEXITCODE -ne 0) { throw "UI smoke failed: $($uiResult -join "`n")" }
     if ([string]::IsNullOrWhiteSpace(($uiResult -join "`n"))) {
         throw 'UI smoke returned no guest status output'

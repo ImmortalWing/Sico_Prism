@@ -40,3 +40,13 @@ All eight PNGs were read back and visually inspected at 880x560:
 - `empty` shows disabled button and empty progress track; `ready` enables the primary teal button; `progress` shows 50% fill; `success` shows 100% fill; `error` shows clear failure text; `narrow-long-path` shows both the full path line and ellipsized status.
 - `focus` shows a clear 2px focus ring around the primary button.
 - `dropdown` shows the open option row (`PNG`) with `CONTROL_PADDING_H` (12px) horizontal padding aligned cleanly beneath the closed dropdown label.
+
+## v2 preview addendum
+
+> Independent of the frozen 8-frame `prism-v1.1` baseline above; never alters any frozen v1 frame.
+
+| File | Size | Theme / Font | Evidence class | Two-run match | BGRA8 SHA-256 | PNG SHA-256 |
+|---|---:|---|---|---|---|---|
+| `preview-v2.png` | 880x560 | `cobalt-glass` / `Noto Sans SC` | offline-deterministic (headless, 96 logical) | true (2 processes) | `60c732c34fed0efa060618af8cd663de062a3592d6b694a31ed353fb9f869d29` | `04e316ffb041cd8bb23b5430ddefbb1beda27afcbe5dde5444774b40161bcaef` |
+
+Visually audited via `read_file`: real decoded Sico logo PNG preview inside the rounded preview panel, crisp ice-blue frosted glass backdrop matching the logo, legible `Noto Sans SC` typography, no overlap or clipping.

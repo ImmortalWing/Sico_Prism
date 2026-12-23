@@ -85,7 +85,7 @@ try {
     $baselineOut = Join-Path $testRoot 'baseline'
     $exportOutput = @(& powershell -NoProfile -ExecutionPolicy Bypass -File `
         (Join-Path $prismRoot 'tools\export-baseline.ps1') `
-        -Toolchain '1.100.0-x86_64-pc-windows-msvc' -OutDir $baselineOut)
+        -Toolchain '1.100.0-x86_64-pc-windows-gnu' -OutDir $baselineOut)
     if ($LASTEXITCODE -ne 0) { throw "export-baseline failed: $($exportOutput -join "`n")" }
     if (Test-Path -LiteralPath $stale) { throw 'stale BGRA survived export' }
     $exported = @(Get-ChildItem -LiteralPath $baselineOut -Filter '*.png')

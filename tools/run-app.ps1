@@ -28,7 +28,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('gallery', 'converter')]
+    [ValidateSet('gallery', 'converter', 'gallery-v2', 'data-viewer')]
     [string]$App,
 
     [switch]$BuildOnly,
@@ -36,6 +36,8 @@ param(
     [switch]$NoShow,
 
     [string]$Mode = '',
+
+    [string]$Theme = '',
 
     [long]$Fuel = 100000000000,
 
@@ -159,22 +161,33 @@ Write-BinaryIdentity -Name 'sico-runner' -Path $runnerExe -Head $sicoHead
 # extract the signed inner component into a temp file, verifying its manifest
 # SHA-256. Gallery has no packages, so this is a no-op for it.
 $packageArgs = @()
-$sappFiles = @(Get-ChildItem -LiteralPath (Join-Path $appDir 'pkgs') -Filter '*.sapp' -File -ErrorAction SilentlyContinue)
-$extractedPkg = $null
+$sappFiles = @(Get-ChildItem -LiteralPath (Join-Path $appDir 'pkgs') -Filter '*.sapp' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+$extractedPkgs = @()
 if ($sappFiles.Count -gt 0) {
     $extractTool = Join-Path $PSScriptRoot 'extract-package.ps1'
     if (-not (Test-Path -LiteralPath $extractTool)) {
         throw "App '$App' needs --package but the extraction tool is missing: $extractTool"
     }
-    $extractedPkg = Join-Path $env:TEMP ("sico_prism_{0}_{1}_inner.wasm" -f $App, $PID)
-    foreach ($sapp in $sappFiles) {
+    for ($i = 0; $i -lt $sappFiles.Count; $i++) {
+        $sapp = $sappFiles[$i]
+        $outName = if ($sappFiles.Count -eq 1) {
+            "sico_prism_{0}_{1}_inner.wasm" -f $App, $PID
+        }
+        else {
+            "sico_prism_{0}_{1}_{2}_inner.wasm" -f $App, $PID, $i
+        }
+        $extractedPkg = Join-Path $env:TEMP $outName
         & $extractTool -Sapp $sapp.FullName -Out $extractedPkg
         if ($LASTEXITCODE -ne 0) { throw "Failed to extract package component from '$($sapp.FullName)'." }
+        $extractedPkgs += $extractedPkg
+        $packageArgs += @('--package', $extractedPkg)
     }
-    $packageArgs = @('--package', $extractedPkg)
 }
 
 $argList = @('--json', '--grant-ui', '--fuel', "$Fuel") + $packageArgs
+if (-not [string]::IsNullOrWhiteSpace($Theme)) {
+    $argList += @('--theme', $Theme)
+}
 if (-not $NoShow) {
     $argList += '--show-window'
 }
@@ -194,7 +207,7 @@ if ($NoShow) {
         exit $LASTEXITCODE
     }
     finally {
-        if ($extractedPkg) { Remove-Item -LiteralPath $extractedPkg -ErrorAction SilentlyContinue }
+        foreach ($p in $extractedPkgs) { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
     }
 }
 
@@ -212,5 +225,5 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $emptyIn -ErrorAction SilentlyContinue
-    if ($extractedPkg) { Remove-Item -LiteralPath $extractedPkg -ErrorAction SilentlyContinue }
+    foreach ($p in $extractedPkgs) { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
 }

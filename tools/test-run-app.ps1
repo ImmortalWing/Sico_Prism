@@ -134,6 +134,34 @@ public static class RunnerFixture {
         throw "stale runner failure lacked STALE_BINARY: $($staleText -join "`n")"
     }
     Write-Output '[PASS] stale runner rejection'
+
+    # Restore runner timestamp and test gallery-v2 / data-viewer theme & multi-.sapp extraction.
+    $runnerExeItem.LastWriteTime = (Get-Date).AddMinutes(1)
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $runApp -App gallery-v2 -Theme cobalt-glass -NoShow -SicoRoot $sicoRoot | Out-Null
+    Assert-Equal -Expected 0 -Actual $LASTEXITCODE -Name 'gallery-v2 fixture launch'
+    $gv2Args = @(Get-Content -LiteralPath $argsPath)
+    $gv2ThemeIdx = [Array]::IndexOf($gv2Args, '--theme')
+    if ($gv2ThemeIdx -lt 0 -or $gv2ThemeIdx + 1 -ge $gv2Args.Count -or $gv2Args[$gv2ThemeIdx + 1] -cne 'cobalt-glass') {
+        throw "gallery-v2 --theme cobalt-glass missing: $($gv2Args -join ' ')"
+    }
+    Write-Output '[PASS] gallery-v2 --theme forwarding'
+
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $runApp -App data-viewer -Theme cobalt-mica -NoShow -SicoRoot $sicoRoot | Out-Null
+    Assert-Equal -Expected 0 -Actual $LASTEXITCODE -Name 'data-viewer fixture launch'
+    $dvArgs = @(Get-Content -LiteralPath $argsPath)
+    $dvThemeIdx = [Array]::IndexOf($dvArgs, '--theme')
+    if ($dvThemeIdx -lt 0 -or $dvThemeIdx + 1 -ge $dvArgs.Count -or $dvArgs[$dvThemeIdx + 1] -cne 'cobalt-mica') {
+        throw "data-viewer --theme cobalt-mica missing: $($dvArgs -join ' ')"
+    }
+    $dvPkgPaths = @()
+    for ($i = 0; $i -lt $dvArgs.Count - 1; $i++) {
+        if ($dvArgs[$i] -eq '--package') { $dvPkgPaths += $dvArgs[$i + 1] }
+    }
+    if ($dvPkgPaths.Count -lt 2 -or (@($dvPkgPaths | Select-Object -Unique).Count -lt 2)) {
+        throw "data-viewer did not forward two distinct --package paths: $($dvArgs -join ' ')"
+    }
+    Write-Output '[PASS] data-viewer --theme and multi-.sapp --package forwarding'
+
     Write-Output 'RUN_APP_TESTS_OK'
 }
 finally {
