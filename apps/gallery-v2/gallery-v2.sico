@@ -495,8 +495,145 @@ function build_tab_tokens(tabs: U64) returns Result[Bool, Text]:
   end match
 end function
 
+function is_desktop_dump(args: List[Text]) returns Bool:
+  if U64.equal(sico.list.length(args), U64.literal(1)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(flag):
+        return text_eq(flag, "--dump-desktop")
+      case error(_):
+        return false
+    end match
+  end if
+  return false
+end function
+
+function is_overlay_dump(args: List[Text]) returns Bool:
+  if U64.equal(sico.list.length(args), U64.literal(1)):
+    match sico.list.get(args, U64.literal(0)):
+      case ok(flag):
+        return text_eq(flag, "--dump-overlays")
+      case error(_):
+        return false
+    end match
+  end if
+  return false
+end function
+
+function run_desktop_showcase(with_overlays: Bool) returns Result[ScriptOutput, ScriptError]:
+  match sico.ui.window("Sico Prism — 桌面与数据控件 (ui@2)", I64.literal(960), I64.literal(640)):
+    case ok(window):
+      match sico.ui.row(window):
+        case ok(hdr):
+          let _t = make_text(hdr, "桌面级原生控件总览", U64.literal(1))
+          let _sp = sico.ui.spacer(hdr, I64.literal(8))
+          let _b1 = make_badge(hdr, "ui@2.0", U64.literal(1))
+          let _b2 = make_badge(hdr, "6 新控件", U64.literal(2))
+        case error(name):
+          return fail(name)
+      end match
+      let _sub = make_text(window, "Direct2D 纯离线确定性渲染 · 支持中文 IME、拖拽入窗、系统托盘与受控剪贴板", U64.literal(3))
+      let _div = sico.ui.divider(window)
+      match sico.ui.split(window, I64.literal(250)):
+        case ok(split):
+          match sico.ui.card(split):
+            case ok(left):
+              let _lt = make_text(left, "项目目录树 (TreeView)", U64.literal(2))
+              match sico.ui.tree_view(left, U64.literal(10)):
+                case ok(tv):
+                  let _items = sico.ui.set_tree_items(tv, "0\t1\t1\tsico\n1\t1\t1\tcrates\n2\t0\t0\tsico-ui-renderer-d2d\n2\t0\t0\tsico-codegen-wasm\n1\t1\t1\trunner\n2\t0\t0\tsico-runner\n0\t1\t1\tSico_Prism\n1\t0\t0\tapps/gallery-v2\n1\t0\t0\tapps/converter")
+                case error(name):
+                  return fail(name)
+              end match
+              let _sp2 = sico.ui.spacer(left, I64.literal(8))
+              let _tip = make_text(left, "点击三角展开/折叠目录，支持滚轮滚动", U64.literal(3))
+            case error(name):
+              return fail(name)
+          end match
+          match sico.ui.column(split):
+            case ok(right):
+              match sico.ui.card(right):
+                case ok(tbl_card):
+                  let _tt = make_text(tbl_card, "构建与组件矩阵 (Table)", U64.literal(2))
+                  match sico.ui.table(tbl_card, sico.text.split_lines("模块名称\n后端目标\n确定性\n状态"), U64.literal(5)):
+                    case ok(tbl):
+                      let _rs = sico.ui.set_table_rows(tbl, "ui-renderer-d2d\tWin32 / D2D\t语料 10/10\t已通过\nsico-runner\tWin + Linux\t原子写盘\t已通过\nlanguage-server\tLSP stdio\tactionHint\t已通过\nSicoSetup-0.1.0\tInno Setup 7\t含 AI 指南\t已打包\nimage-codec@2\twasm32 guest\t待拉取依赖\t等待中\nM25 GNU 构建\tWindows GNU\t10/10 一致\t已通过")
+                      let _sel = sico.ui.set_selected(tbl, U64.literal(1))
+                    case error(name):
+                      return fail(name)
+                  end match
+                case error(name):
+                  return fail(name)
+              end match
+              match sico.ui.card(right):
+                case ok(ta_card):
+                  let _tat = make_text(ta_card, "多行文本编辑区 (TextArea · 支持中文 IME 与 Ctrl+C/V/X)", U64.literal(2))
+                  match sico.ui.text_area(ta_card, "在此输入多行内容...", U64.literal(4)):
+                    case ok(ta):
+                      let _st = sico.ui.set_text(ta, "第一行：原生 Direct2D 渲染，零 Electron / WebView2。\n第二行：所有高危能力默认拒绝，例如剪贴板需显式 --grant-clipboard。\n第三行：原子写盘 fs.write 保证崩溃不留半截文件。")
+                    case error(name):
+                      return fail(name)
+                  end match
+                case error(name):
+                  return fail(name)
+              end match
+            case error(name):
+              return fail(name)
+          end match
+        case error(name):
+          return fail(name)
+      end match
+      match sico.ui.toast(window):
+        case ok(ts):
+          let _tp1 = sico.ui.toast_push(ts, "原子写盘 fs.write 校验通过", U64.literal(2))
+          if with_overlays:
+            let _tp2 = sico.ui.toast_push(ts, "剪贴板需显式授权 --grant-clipboard", U64.literal(3))
+          end if
+        case error(name):
+          return fail(name)
+      end match
+      if with_overlays:
+        match sico.ui.modal(window, "确认应用桌面主题变更"):
+          case ok(md):
+            let _mt = make_text(md, "将切换当前窗口材质为「钴蓝 · 棱镜」，并保留全部已保存的界面状态。", U64.literal(0))
+            let _ms = sico.ui.spacer(md, I64.literal(8))
+            match sico.ui.row(md):
+              case ok(mrow):
+                let _mb1 = sico.ui.button_role(mrow, "立即应用", ui_role.primary)
+                let _mb2 = sico.ui.button_role(mrow, "取消", ui_role.secondary)
+              case error(name):
+                return fail(name)
+            end match
+            let _mo = sico.ui.set_modal_open(md, true)
+          case error(name):
+            return fail(name)
+        end match
+        match sico.ui.context_menu(window, sico.text.split_lines("复制路径\n粘贴内容 (需授权)\n刷新表格\n导出 PNG 快照")):
+          case ok(cm):
+            let _co = sico.ui.open_context_menu(cm, I64.literal(650), I64.literal(345))
+            let _cs = sico.ui.set_selected(cm, U64.literal(1))
+          case error(name):
+            return fail(name)
+        end match
+      end if
+      match sico.ui.run():
+        case ok(_):
+          return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-desktop-dump-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+        case error(name):
+          return fail(name)
+      end match
+    case error(name):
+      return fail(name)
+  end match
+end function
+
 /// Sico Prism UI Gallery v2 — AppShell (Split + NavList) + 3-Material Showcase.
 function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
+  if is_desktop_dump(input.arguments):
+    return run_desktop_showcase(false)
+  end if
+  if is_overlay_dump(input.arguments):
+    return run_desktop_showcase(true)
+  end if
   let start_tab = initial_tab(input.arguments)
   match sico.ui.window("Sico Prism — 设计系统与组件库", I64.literal(960), I64.literal(640)):
     case ok(window):

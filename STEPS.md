@@ -14,8 +14,8 @@
 
 ## 残余与外部/后续合同项
 
-1. **JPEG 包重钉（外部/后续门）**：`image_codec.sapp` 的 JPEG↔PNG 双向编解码重钉仍为具名外部/后续门，不伪造成完成。
-2. **原子写（后续宿主合同）**：`sico.fs.write` 写盘保持缓冲非原子写，写盘期间宿主 I/O 失败仍为具名后续合同残余。
+1. **JPEG 包重钉（外部/后续门）**：`guests/image-codec` 源码已实现 `decode-jpeg`/`encode-jpeg`，但已提交的 `image-codec-core.wasm` 仍为旧 PNG-only 构建；本机暂缺 `wasm32-unknown-unknown` target 与 crates.io 离线缓存（`png`/`jpeg-decoder`/`jpeg-encoder`），需 owner 授权安装/拉取后重新构建并重钉 `.wasm`/`.sapp`。
+2. **原子写（已闭环 2026-12-23）**：`sico.fs.write` 已升级为同目录临时文件写入 + `sync_all` + `symlink_metadata` 复检 + `rename` 原子替换（见 `runner/sico-runner/src/fs_host.rs` `buffered_write_tests` 2/2）。
 3. **后续设计提案（未实现）**：`DESIGN.md §7`（`v0.2` / `prism-v2-glass` 毛玻璃与控件扩展）保持未实现提案状态。
 
 ## 最终验收

@@ -47,7 +47,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-gallery-v2.ps1
 | `tab2-layout.png` | Tab 2 布局与滚动 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `da9aaa193f33cff3c1ccc9d5de2bd97f137b44493524b113315f8a76aeb384a5` | `2bc121fa7d7cfeb891251821e3effa9c329f7e7e51730bc4fa2130985af76304` |
 | `tab3-feedback.png` | Tab 3 反馈与媒体 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `763478742ecfd8f81e5cdef2f932c33ccc40fd954fa52f1eed28fd553bd0ec2c` | `d3320a6b4712cd605398faad0c8d4ef3d691565a5d35d9ddfe234ea285c34756` |
 | `tab4-tokens.png` | Tab 4 设计令牌 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `c8b49f8360d572aa86a51c966d44be5d4a05113d60c0c032c5d75f05ddf009ae` | `1589fd9369ae7bf93153623a1744257eb6870b938cb76b6b5a71a61bfeb2fa9c` |
+| `desktop-controls-cobalt-mica.png` | `--dump-desktop` · TreeView / Table / TextArea / Toast · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `b64d608adc3c4d47d454f019dd406ed8b6093a4f375d884ad0164c6adb6b6ea5` | `e399571dd10bfaa422e1005f3c1280e25426e638dff538c82a35a4d983b270a0` |
+| `overlay-modal-menu-cobalt-prism.png` | `--dump-overlays` · Modal / ContextMenu / Toast 叠加层 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `9f52b00fe1b4f11372694832be462ce2bc84253d0836d8d6c82b1ab77658f4e1` | `c0fe9ed49dc0ad139c517dec359a804decbdbc1eb6a0c604de5d83207761c683` |
 
 ## 目视审核
 
-- 所有 9 张 PNG 经图像读取逐张核对（`Noto Sans SC` + 方案 1 配色，见交付报告）。
+- 所有 9 张既有 PNG 与新增 2 张桌面控件参考帧（`desktop-controls-cobalt-mica.png`、`overlay-modal-menu-cobalt-prism.png`）经图像读取逐张核对：无单元格溢出、无徽章与 Toast 重叠、字体清晰（`Noto Sans SC` + 方案 1 配色）、Modal 遮罩与 ContextMenu 层级清晰。

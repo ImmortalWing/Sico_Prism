@@ -16,8 +16,8 @@
 
 - **已接通链路**：`picker.open → fs.read → image_codec.decode_png → 16 字节 LE 宽高头 → sico.u64.from_i64 → bytes.slice → image_codec.encode_png → fs.write`，使用现有数值/字节原语；RFC-0057 保持 withdrawn。
 - **自动化入口**：`-- --convert input.png output.png` 在授权根下执行同一转换函数；`-- ui-smoke` 提供有界真实窗口烟测。默认交互循环持续至 `closed`，ui@1.1 后迁移到 `wait_event`。
-- **写盘边界**：编码结果超过 8 MiB 在写前类型化拒绝；当前 `fs.write` 非原子，不能宣称宿主写入中途失败不会留下部分文件。
-- **JPEG↔PNG 残余**：已提交的 `image_codec.sapp` 为 PNG-only 核心；含 JPEG 的核心包重钉属外部发布门（E2）。
+- **写盘边界（已升级原子写 2026-12-23）**：编码结果超过 8 MiB 在写前类型化拒绝；`sico.fs.write` 已改为同目录临时文件 + `sync_all` + `rename` 原子替换，失败路径自动清理临时文件且保留原文件。
+- **JPEG↔PNG 残余**：已提交的 `image_codec.sapp` 为 PNG-only 核心；`guests/image-codec` 源码已含 `decode-jpeg`/`encode-jpeg`，待授权安装 `wasm32-unknown-unknown` 并拉取 `png`/`jpeg-decoder`/`jpeg-encoder` 后重钉 `.wasm`/`.sapp`。
 
 ## 验证命令
 
