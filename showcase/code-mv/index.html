@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sico × Prism — Pure Code Animation MV</title>
+  <title>Sico × Prism — 开源宣传短片</title>
   <style>
     :root {
-      --bg-studio: #090D12;
-      --dock-bg: rgba(14, 19, 26, 0.86);
+      --bg-studio: #0C1015;
+      --dock-bg: rgba(19, 26, 35, 0.88);
       --dock-border: rgba(255, 255, 255, 0.14);
-      --accent: #007C83;
-      --accent-hi: #18B7B0;
-      --text: #F2F4F7;
-      --muted: #98A2B3;
-      --danger: #E04F44;
+      --terracotta: #C2410C;
+      --terracotta-hi: #F97316;
+      --cobalt: #2563EB;
+      --cobalt-hi: #60A5FA;
+      --text: #F5F7FA;
+      --muted: #9AA5B4;
+      --danger: #DC2626;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -24,7 +26,7 @@
       overflow: hidden;
       background: var(--bg-studio);
       color: var(--text);
-      font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     #stage {
@@ -33,7 +35,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 40%, #101A24 0%, #090D12 72%);
+      background: radial-gradient(circle at 50% 40%, #151F2B 0%, #0C1015 74%);
     }
     canvas#mv {
       max-width: 100vw;
@@ -42,7 +44,7 @@
       height: auto;
       display: block;
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
-      background: #090D12;
+      background: #0C1015;
     }
     #stage.static-mode canvas#mv {
       width: 100vw;
@@ -88,9 +90,9 @@
       background: rgba(255, 255, 255, 0.06);
       color: var(--text);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 6px 11px;
+      padding: 6px 12px;
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
@@ -98,41 +100,42 @@
     }
     button.btn:hover {
       background: rgba(255, 255, 255, 0.13);
-      border-color: rgba(24, 183, 176, 0.65);
+      border-color: var(--cobalt-hi);
     }
     button.btn:active { transform: scale(0.97); }
     button.btn.primary {
-      background: var(--accent);
-      border-color: var(--accent-hi);
+      background: var(--terracotta);
+      border-color: var(--terracotta-hi);
       color: #FFFFFF;
     }
-    button.btn.primary:hover { background: #006A70; }
+    button.btn.primary:hover { background: #9A3412; }
     button.btn.rec {
-      background: #B3261E;
-      border-color: #E04F44;
+      background: #B91C1C;
+      border-color: #EF4444;
       color: #FFFFFF;
     }
     button.btn.scene-btn {
-      font-size: 11px;
-      padding: 4px 8px;
+      font-size: 12px;
+      padding: 4px 10px;
       color: var(--muted);
     }
     button.btn.scene-btn.active {
       color: #FFFFFF;
-      background: rgba(0, 124, 131, 0.45);
-      border-color: var(--accent-hi);
+      background: rgba(37, 99, 235, 0.45);
+      border-color: var(--cobalt-hi);
     }
     #scrubber {
-      width: 260px;
-      accent-color: var(--accent-hi);
+      width: 240px;
+      accent-color: var(--terracotta-hi);
       cursor: pointer;
     }
     #time-label {
-      font-family: "Cascadia Code", "Consolas", monospace;
-      font-size: 12px;
-      color: #D0D7DE;
+      font-size: 13px;
+      font-weight: 600;
+      color: #D7E0EA;
       min-width: 96px;
       text-align: center;
+      font-variant-numeric: tabular-nums;
     }
     #rec-badge {
       display: none;
@@ -140,15 +143,14 @@
       top: 16px;
       right: 16px;
       z-index: 30;
-      padding: 6px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(179, 38, 30, 0.92);
-      border: 1px solid #FF8A80;
+      background: rgba(185, 28, 28, 0.92);
+      border: 1px solid #FCA5A5;
       color: #FFFFFF;
-      font-family: "Cascadia Code", "Consolas", monospace;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
     }
     #rec-badge.visible { display: inline-flex; align-items: center; gap: 6px; }
   </style>
@@ -158,7 +160,7 @@
     <canvas id="mv" width="1920" height="1080"></canvas>
   </div>
 
-  <div id="rec-badge">● REC 0.0s / 50.0s</div>
+  <div id="rec-badge">● 录制中 0.0 / 49.2 秒</div>
 
   <div id="dock">
     <div class="dock-row">
@@ -166,9 +168,9 @@
       <button id="btn-restart" class="btn">↺ 重播</button>
       <button id="btn-mute" class="btn">🔊 音效: 开</button>
       <button id="btn-ratio" class="btn">📐 16:9</button>
-      <input id="scrubber" type="range" min="0" max="50" step="0.05" value="0" />
-      <span id="time-label">00.0 / 50.0s</span>
-      <button id="btn-export" class="btn rec">● 导出视频 (WebM)</button>
+      <input id="scrubber" type="range" min="0" max="49.2" step="0.05" value="0" />
+      <span id="time-label">00.0 / 49.2 秒</span>
+      <button id="btn-export" class="btn rec">● 导出视频</button>
     </div>
     <div class="dock-row" id="scene-jumps"></div>
   </div>
@@ -179,76 +181,53 @@
     "use strict";
 
     // =========================================================================
-    // Constants, Tokens & Grounded Data
+    // 常量与配色（统一采用 Sico Prism v2 陶土橘 + 钴蓝 双主色体系）
     // =========================================================================
-    const DURATION = 50.0;
+    const DURATION = 49.2;
     const BPM = 124;
-    const BEAT_SEC = 60 / BPM; // ~0.48387s
+    const BEAT_SEC = 60 / BPM;
 
-    const TOKENS = {
-      bg: "#F5F4F0",
+    // 统一无衬线中文字体，避免杂乱混排
+    const FONT = '"Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif';
+
+    const PAL = {
+      darkBg: "#0C1015",
+      darkPanel: "#131A23",
+      darkCard: "#161F2B",
+      darkBorder: "#273445",
+      lightBg: "#F5F4F0",
       surface: "#FFFFFF",
       subtle: "#ECEBE6",
-      text: "#1D232A",
-      text2: "#56616C",
-      border: "#C9CDD0",
-      borderStrong: "#858B91",
-      accent: "#007C83",
-      accentBorder: "#006A70",
-      accentPressed: "#00585E",
-      accentHi: "#18B7B0",
-      onAccent: "#FFFFFF",
-      warning: "#8A4B00",
-      error: "#B3261E",
-      success: "#237A57",
-      dark0: "#090D12",
-      dark1: "#0E131A",
-      darkCard: "#131B24",
-      darkBorder: "#243242",
-      amber: "#D9822B",
-      cyan: "#3DE0D8",
-      redGlow: "#FF5C52"
+      ink: "#1B222B",
+      ink2: "#525D6A",
+      border: "#D0D5DC",
+      borderStrong: "#8A94A2",
+      terracotta: "#C2410C",
+      terracottaHi: "#F97316",
+      cobalt: "#2563EB",
+      cobaltHi: "#60A5FA",
+      emerald: "#16A34A",
+      emeraldHi: "#34D399",
+      red: "#DC2626",
+      redHi: "#F87171",
+      amber: "#D97706",
+      amberHi: "#FBBF24",
+      textLight: "#F5F7FA",
+      textMuted: "#A3B0C2"
     };
 
-    const FONT_SANS = '"Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif';
-    const FONT_MONO = '"Cascadia Code", "Consolas", "Microsoft YaHei UI", monospace';
-
     const SCENES = [
-      { id: 1, start: 0.0,  end: 6.0,  label: "01 引言",   tag: "01/07 · KINETIC + ASCII · CANVAS2D", dark: true },
-      { id: 2, start: 6.0,  end: 13.5, label: "02 编译链", tag: "02/07 · CODEX TERMINAL · CANVAS2D",  dark: true },
-      { id: 3, start: 13.5, end: 21.0, label: "03 沙箱",   tag: "03/07 · CAPABILITY RADAR · SVG/2D",  dark: true },
-      { id: 4, start: 21.0, end: 28.5, label: "04 棱镜UI", tag: "04/07 · PRISM REFRACTION · V1.1",    dark: false },
-      { id: 5, start: 28.5, end: 36.5, label: "05 确定性", tag: "05/07 · REAL D2D + SHA-256",         dark: false },
-      { id: 6, start: 36.5, end: 44.0, label: "06 评测",   tag: "06/07 · MANIM DATA VIZ · STEP-0128", dark: true },
-      { id: 7, start: 44.0, end: 50.0, label: "07 收尾",   tag: "07/07 · MINIMALIST OUTRO · CODE MV", dark: true }
-    ];
-
-    const SICO_CODE_LINES = [
-      "// apps/converter/converter.sico (real source)",
-      "enum ui_role:",
-      "  case primary",
-      "  case secondary",
-      "end enum",
-      "",
-      "enum ui_event:",
-      "  case click(id: U64)",
-      "  case select(handle: U64, index: U64)",
-      "  case closed",
-      "  case focus(id: U64)",
-      "end enum",
-      "",
-      "interface ImageCodec version 1:",
-      "  function decode_png(data: Bytes)",
-      "    returns Result[Bytes, Text]",
-      "  function encode_png(data: Bytes, width: U64, height: U64)",
-      "    returns Result[Bytes, Text]",
-      "end interface",
-      "",
-      "use pkg image_codec version 1 expose ImageCodec"
+      { id: 1, start: 0.0,  end: 6.5,  label: "01 为什么做",   tag: "01 / 07 · 为什么做",   dark: true },
+      { id: 2, start: 6.5,  end: 11.7, label: "02 做了什么",   tag: "02 / 07 · 做了什么",   dark: true },
+      { id: 3, start: 11.7, end: 19.2, label: "03 安全沙箱",   tag: "03 / 07 · 安全沙箱",   dark: true },
+      { id: 4, start: 19.2, end: 27.2, label: "04 能干什么",   tag: "04 / 07 · 能干什么",   dark: false },
+      { id: 5, start: 27.2, end: 34.7, label: "05 适合 AI 协作", tag: "05 / 07 · 适合 AI 协作", dark: false },
+      { id: 6, start: 34.7, end: 41.7, label: "06 真实实测",   tag: "06 / 07 · 真实实测",   dark: true },
+      { id: 7, start: 41.7, end: 49.2, label: "07 开源招募",   tag: "07 / 07 · 开源招募",   dark: true }
     ];
 
     // =========================================================================
-    // Query Params & State
+    // 状态与参数
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const isStaticMode = params.get("static") === "1";
@@ -295,55 +274,45 @@
       renderFrame(currentTime);
     }
 
-    // Build scene jump buttons
     const sceneBtns = SCENES.map((s) => {
       const b = document.createElement("button");
       b.className = "btn scene-btn";
       b.textContent = s.label;
-      b.addEventListener("click", () => {
-        seekTo(s.start + 0.01);
-      });
+      b.addEventListener("click", () => seekTo(s.start + 0.01));
       sceneJumps.appendChild(b);
       return b;
     });
 
     // =========================================================================
-    // Asset Loader (Embedded Base64 PNGs -> Image objects)
+    // 内嵌图片资源加载（来自 assets-data.js，避免跨域污染）
     // =========================================================================
     const IMAGES = {};
     function loadAssets() {
       const srcMap = window.PRISM_ASSETS || {};
-      const entries = Object.entries(srcMap);
       return Promise.all(
-        entries.map(([k, dataUrl]) => new Promise((resolve) => {
+        Object.entries(srcMap).map(([k, dataUrl]) => new Promise((resolve) => {
           const img = new Image();
           img.onload = () => { IMAGES[k] = img; resolve(); };
-          img.onerror = () => { resolve(); };
+          img.onerror = () => resolve();
           img.src = dataUrl;
         }))
       );
     }
 
     // =========================================================================
-    // Math & Easing Helpers
+    // 动画缓动辅助函数
     // =========================================================================
     function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
     function lerp(a, b, t) { return a + (b - a) * t; }
     function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
-    function easeInOutCubic(t) { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
     function easeOutBack(t) {
       t = clamp(t, 0, 1);
-      const c1 = 1.70158, c3 = c1 + 1;
+      const c1 = 1.65, c3 = c1 + 1;
       return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
     }
     function progress(t, start, end) { return clamp((t - start) / (end - start), 0, 1); }
-
     function beatIndex(t) { return Math.floor(t / BEAT_SEC); }
-    function beatFrac(t) { return (t / BEAT_SEC) % 1; }
-    function beatPulse(t) {
-      const f = beatFrac(t);
-      return Math.exp(-f * 6.5);
-    }
+    function beatPulse(t) { return Math.exp(-((t / BEAT_SEC) % 1) * 6.5); }
     function sceneAt(t) {
       for (let i = 0; i < SCENES.length; i++) {
         if (t < SCENES[i].end || i === SCENES.length - 1) return SCENES[i];
@@ -351,13 +320,8 @@
       return SCENES[0];
     }
 
-    function pseudoRand(seed) {
-      const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
-      return x - Math.floor(x);
-    }
-
     // =========================================================================
-    // Drawing Helpers
+    // 通用绘图原语
     // =========================================================================
     function roundRect(x, y, w, h, r) {
       r = Math.min(r, w / 2, h / 2);
@@ -370,18 +334,18 @@
       ctx.closePath();
     }
 
-    function drawBadge(x, y, text, opts = {}) {
-      const font = opts.font || `600 18px ${FONT_MONO}`;
+    function drawPill(x, y, text, opts = {}) {
+      const font = opts.font || `600 20px ${FONT}`;
       ctx.save();
       ctx.font = font;
-      const padX = opts.padX ?? 14;
-      const h = opts.h ?? 36;
+      const padX = opts.padX ?? 20;
+      const h = opts.h ?? 44;
       const tw = ctx.measureText(text).width;
       const w = tw + padX * 2;
       const bx = opts.align === "right" ? x - w : opts.align === "center" ? x - w / 2 : x;
-      roundRect(bx, y, w, h, opts.r ?? 8);
+      roundRect(bx, y, w, h, opts.r ?? h / 2);
       if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
-      if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw ?? 1.5; ctx.stroke(); }
+      if (opts.stroke) { ctx.strokeStyle = opts.stroke; ctx.lineWidth = opts.lw ?? 1.8; ctx.stroke(); }
       ctx.fillStyle = opts.color || "#FFFFFF";
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
@@ -390,7 +354,7 @@
       return { x: bx, y, w, h };
     }
 
-    function drawGrid(W, H, step, color) {
+    function drawSoftGrid(W, H, step, color) {
       ctx.save();
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
@@ -407,569 +371,577 @@
       ctx.restore();
     }
 
-    function drawImageCard(img, x, y, w, h, radius, borderCol, shadowCol) {
+    function drawDarkBackdrop(W, H, warmAlpha = 0.14, coolAlpha = 0.14) {
+      ctx.fillStyle = PAL.darkBg;
+      ctx.fillRect(0, 0, W, H);
+      const g1 = ctx.createRadialGradient(W * 0.2, H * 0.18, 40, W * 0.2, H * 0.18, Math.max(W, H) * 0.55);
+      g1.addColorStop(0, `rgba(194, 65, 12, ${warmAlpha})`);
+      g1.addColorStop(1, "rgba(194, 65, 12, 0)");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      const g2 = ctx.createRadialGradient(W * 0.82, H * 0.82, 40, W * 0.82, H * 0.82, Math.max(W, H) * 0.58);
+      g2.addColorStop(0, `rgba(37, 99, 235, ${coolAlpha})`);
+      g2.addColorStop(1, "rgba(37, 99, 235, 0)");
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      drawSoftGrid(W, H, 72, "rgba(255, 255, 255, 0.032)");
+    }
+
+    function drawPrismMark(x, y, r, pulse) {
+      ctx.save();
+      ctx.translate(x, y);
+      const grad = ctx.createLinearGradient(-r, -r, r, r);
+      grad.addColorStop(0, "rgba(249, 115, 22, 0.42)");
+      grad.addColorStop(0.55, "rgba(255, 255, 255, 0.18)");
+      grad.addColorStop(1, "rgba(59, 130, 246, 0.45)");
+
+      const strokeGrad = ctx.createLinearGradient(-r, 0, r, 0);
+      strokeGrad.addColorStop(0, PAL.terracottaHi);
+      strokeGrad.addColorStop(1, PAL.cobaltHi);
+
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.96, r * 0.72);
+      ctx.lineTo(-r * 0.96, r * 0.72);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = strokeGrad;
+      ctx.lineWidth = 4 + pulse * 1.4;
+      ctx.stroke();
+
+      // 内部折射折线
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.34, r * 0.10);
+      ctx.lineTo(r * 0.22, -r * 0.14);
+      ctx.lineTo(r * 0.56, r * 0.30);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 保持原始宽高比绘制真实应用截图，绝不裁切界面
+    function drawScreenshotCard(img, x, y, w, h, radius, borderCol, shadowCol) {
       ctx.save();
       if (shadowCol) {
         ctx.shadowColor = shadowCol;
-        ctx.shadowBlur = 32;
+        ctx.shadowBlur = 36;
         ctx.shadowOffsetY = 14;
       }
       roundRect(x, y, w, h, radius);
-      ctx.fillStyle = "#FFFFFF";
+      ctx.fillStyle = PAL.surface;
       ctx.fill();
       ctx.restore();
 
       ctx.save();
       roundRect(x, y, w, h, radius);
       ctx.clip();
+      ctx.fillStyle = PAL.surface;
+      ctx.fillRect(x, y, w, h);
       if (img && img.naturalWidth > 0) {
-        ctx.drawImage(img, x, y, w, h);
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const boxAspect = w / h;
+        let dw = w, dh = h, dx = x, dy = y;
+        if (imgAspect > boxAspect) {
+          dh = w / imgAspect;
+          dy = y + (h - dh) / 2;
+        } else {
+          dw = h * imgAspect;
+          dx = x + (w - dw) / 2;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
       } else {
-        ctx.fillStyle = TOKENS.subtle;
+        ctx.fillStyle = PAL.subtle;
         ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = TOKENS.text2;
-        ctx.font = `600 22px ${FONT_MONO}`;
+        ctx.fillStyle = PAL.ink2;
+        ctx.font = `600 24px ${FONT}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("IMAGE ASSET", x + w / 2, y + h / 2);
+        ctx.fillText("实机截图加载中", x + w / 2, y + h / 2);
       }
       ctx.restore();
 
       ctx.save();
       roundRect(x, y, w, h, radius);
-      ctx.strokeStyle = borderCol || TOKENS.borderStrong;
+      ctx.strokeStyle = borderCol || PAL.borderStrong;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
     }
 
+    function drawLogoBadge(x, y, size, radius, pulse = 0) {
+      const half = size / 2;
+      ctx.save();
+      ctx.shadowColor = "rgba(33, 220, 229, 0.35)";
+      ctx.shadowBlur = 28 + pulse * 10;
+      roundRect(x - half, y - half, size, size, radius);
+      ctx.fillStyle = "#07162F";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRect(x - half, y - half, size, size, radius);
+      ctx.clip();
+      const logo = IMAGES.sicoLogo;
+      if (logo && logo.naturalWidth > 0) {
+        ctx.drawImage(logo, x - half, y - half, size, size);
+      } else {
+        drawPrismMark(x, y, half * 0.72, pulse);
+      }
+      ctx.restore();
+
+      ctx.save();
+      roundRect(x - half, y - half, size, size, radius);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = Math.max(1.5, size * 0.018);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawMascotBadge(x, y, size, radius) {
+      const half = size / 2;
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+      roundRect(x - half, y - half, size, size, radius);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRect(x - half, y - half, size, size, radius);
+      ctx.clip();
+      const mascot = IMAGES.mascotHero;
+      if (mascot && mascot.naturalWidth > 0) {
+        const pad = size * 0.06;
+        const inner = size - pad * 2;
+        const aspect = mascot.naturalWidth / mascot.naturalHeight;
+        let dw = inner, dh = inner;
+        if (aspect > 1) dh = inner / aspect;
+        else dw = inner * aspect;
+        ctx.drawImage(mascot, x - dw / 2, y - dh / 2, dw, dh);
+      }
+      ctx.restore();
+
+      ctx.save();
+      roundRect(x - half, y - half, size, size, radius);
+      ctx.strokeStyle = "rgba(33, 220, 229, 0.65)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 简洁中文顶栏与底部进度条
     function drawChrome(W, H, t, sc) {
       const portrait = H > W;
-      const padX = portrait ? 48 : 56;
-      const padY = portrait ? 44 : 36;
+      const padX = portrait ? 48 : 60;
+      const padY = portrait ? 42 : 34;
       const isDark = sc.dark;
-      const badgeBg = isDark ? "rgba(19, 27, 36, 0.78)" : "rgba(255, 255, 255, 0.86)";
-      const badgeStroke = isDark ? "rgba(24, 183, 176, 0.42)" : "rgba(133, 139, 145, 0.65)";
-      const textCol = isDark ? "#D7E2EC" : TOKENS.text;
-      const tagCol = isDark ? TOKENS.accentHi : TOKENS.accent;
-      const fontSz = portrait ? 18 : 16;
+      const bg = isDark ? "rgba(19, 26, 35, 0.80)" : "rgba(255, 255, 255, 0.90)";
+      const stroke = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(27, 34, 43, 0.18)";
+      const leftCol = isDark ? PAL.textLight : PAL.ink;
+      const rightCol = isDark ? PAL.terracottaHi : PAL.terracotta;
+      const sz = portrait ? 20 : 18;
+      const bh = portrait ? 44 : 38;
+      const iconSz = portrait ? 28 : 24;
 
-      drawBadge(padX, padY, "SICO × PRISM // CODE-TO-VIDEO", {
-        font: `700 ${fontSz}px ${FONT_MONO}`,
-        fill: badgeBg,
-        stroke: badgeStroke,
-        color: textCol,
-        h: portrait ? 40 : 34,
-        padX: 14,
-        r: 6
-      });
+      // 左上角品牌胶囊（内嵌 Sico 官方主 Logo）
+      ctx.save();
+      ctx.font = `700 ${sz}px ${FONT}`;
+      const brandLabel = "Sico 开源语言";
+      const tw = ctx.measureText(brandLabel).width;
+      const bw = 12 + iconSz + 10 + tw + 18;
+      roundRect(padX, padY, bw, bh, bh / 2);
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      drawLogoBadge(padX + 10 + iconSz / 2, padY + bh / 2, iconSz, 6, 0);
+      ctx.fillStyle = leftCol;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "left";
+      ctx.fillText(brandLabel, padX + 10 + iconSz + 10, padY + bh / 2 + 1);
+      ctx.restore();
 
-      drawBadge(W - padX, padY, sc.tag, {
+      drawPill(W - padX, padY, sc.tag, {
         align: "right",
-        font: `700 ${fontSz}px ${FONT_MONO}`,
-        fill: badgeBg,
-        stroke: badgeStroke,
-        color: tagCol,
-        h: portrait ? 40 : 34,
-        padX: 14,
-        r: 6
+        font: `700 ${sz}px ${FONT}`,
+        fill: bg,
+        stroke,
+        color: rightCol,
+        h: bh,
+        padX: 18,
+        r: 999
       });
 
-      // Bottom progress hairline
       const prog = clamp(t / DURATION, 0, 1);
       ctx.save();
-      ctx.fillStyle = isDark ? "rgba(255,255,255,0.12)" : "rgba(29,35,42,0.14)";
-      ctx.fillRect(0, H - 6, W, 6);
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.12)" : "rgba(27,34,43,0.12)";
+      ctx.fillRect(0, H - 7, W, 7);
       const grad = ctx.createLinearGradient(0, 0, W * prog + 1, 0);
-      grad.addColorStop(0, TOKENS.accent);
-      grad.addColorStop(1, TOKENS.accentHi);
+      grad.addColorStop(0, PAL.terracottaHi);
+      grad.addColorStop(1, PAL.cobaltHi);
       ctx.fillStyle = grad;
-      ctx.fillRect(0, H - 6, W * prog, 6);
+      ctx.fillRect(0, H - 7, W * prog, 7);
+      ctx.restore();
+    }
+
+    // 统一章节标题排版
+    function drawSceneHeader(W, H, kicker, title, sub, isDark, centered = true) {
+      const portrait = H > W;
+      const x = centered ? W / 2 : (portrait ? 56 : 84);
+      const y0 = portrait ? 156 : 126;
+
+      ctx.save();
+      ctx.textAlign = centered ? "center" : "left";
+      ctx.textBaseline = "middle";
+
+      ctx.fillStyle = isDark ? PAL.terracottaHi : PAL.terracotta;
+      ctx.font = `700 ${portrait ? 26 : 23}px ${FONT}`;
+      ctx.fillText(kicker, x, y0);
+
+      ctx.fillStyle = isDark ? PAL.textLight : PAL.ink;
+      ctx.font = `800 ${portrait ? 54 : 56}px ${FONT}`;
+      ctx.fillText(title, x, y0 + (portrait ? 68 : 64));
+
+      if (sub) {
+        ctx.fillStyle = isDark ? PAL.textMuted : PAL.ink2;
+        ctx.font = `500 ${portrait ? 28 : 26}px ${FONT}`;
+        ctx.fillText(sub, x, y0 + (portrait ? 128 : 118));
+      }
       ctx.restore();
     }
 
     // =========================================================================
-    // Scene 1: KINETIC TYPOGRAPHY + ASCII MATRIX (0.0 - 6.0s)
+    // 场景 1：为什么做（0.0 - 6.5s）
     // =========================================================================
-    const MATRIX_TOKENS = [
-      "enum", "match", "Result", "Ok", "Err", "Bytes", "U64", "sapp",
-      "wasm", "deny", "ui@1.1", "SHA256", "d2d", "IR", "verify", "cap",
-      "0x007C", "fail", "bound", "task", "focus", "prism"
-    ];
-
     function renderScene1(W, H, t) {
       const portrait = H > W;
       const pulse = beatPulse(t);
-      const lt = t; // local time
-
-      // Dark studio gradient
-      const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 60, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-      bg.addColorStop(0, "#101E28");
-      bg.addColorStop(0.55, TOKENS.dark0);
-      bg.addColorStop(1, "#05070A");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      drawGrid(W, H, portrait ? 72 : 80, "rgba(24, 183, 176, 0.05)");
-
-      // Subtle parallax code-token rain
-      const cols = portrait ? 16 : 26;
-      const colW = W / cols;
-      ctx.save();
-      ctx.font = `500 ${portrait ? 18 : 16}px ${FONT_MONO}`;
-      for (let c = 0; c < cols; c++) {
-        const speed = 70 + pseudoRand(c * 3.1) * 140;
-        const offset = pseudoRand(c * 7.7) * H;
-        for (let r = 0; r < 6; r++) {
-          const y = ((lt * speed + offset + r * (H / 5)) % (H + 160)) - 80;
-          const alpha = (0.06 + pseudoRand(c + r * 11) * 0.14) * (1 - Math.abs(y / H - 0.5) * 0.5);
-          const tok = MATRIX_TOKENS[(c * 5 + r * 3 + Math.floor(lt * 2)) % MATRIX_TOKENS.length];
-          ctx.fillStyle = r === 0 ? `rgba(24, 183, 176, ${alpha * 1.8})` : `rgba(148, 178, 198, ${alpha})`;
-          ctx.fillText(tok, c * colW + 10, y);
-        }
-      }
-      ctx.restore();
+      drawDarkBackdrop(W, H, 0.16, 0.16);
 
       const cx = W / 2;
       const cy = H / 2;
 
-      if (lt < 2.2) {
-        // Phase A: AI writes code in seconds
-        const p = easeOutBack(progress(lt, 0.0, 0.65));
-        const fade = 1 - progress(lt, 1.9, 2.2);
+      if (t < 2.2) {
+        const p = easeOutBack(progress(t, 0.0, 0.65));
+        const fade = 1 - progress(t, 1.9, 2.2);
         ctx.save();
         ctx.globalAlpha = fade;
-        ctx.translate(cx, cy - 20);
-        ctx.scale(lerp(0.86, 1.0, p) + pulse * 0.015, lerp(0.86, 1.0, p) + pulse * 0.015);
+        ctx.translate(cx, cy - 10);
+        ctx.scale(lerp(0.92, 1.0, p), lerp(0.92, 1.0, p));
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = TOKENS.accentHi;
-        ctx.font = `700 ${portrait ? 26 : 24}px ${FONT_MONO}`;
-        ctx.fillText("// 2026 REALITY CHECK", 0, portrait ? -110 : -92);
+
+        ctx.fillStyle = PAL.cobaltHi;
+        ctx.font = `700 ${portrait ? 30 : 28}px ${FONT}`;
+        ctx.fillText("2026 年的真实困扰", 0, portrait ? -150 : -116);
+
+        ctx.fillStyle = PAL.textLight;
+        ctx.font = `800 ${portrait ? 70 : 88}px ${FONT}`;
+        if (portrait) {
+          ctx.fillText("AI 几秒钟就能", 0, -40);
+          ctx.fillText("写出上千行代码", 0, 56);
+        } else {
+          ctx.fillText("AI 几秒钟就能写出上千行代码", 0, -6);
+        }
+
+        ctx.fillStyle = PAL.textMuted;
+        ctx.font = `500 ${portrait ? 34 : 34}px ${FONT}`;
+        ctx.fillText("写代码越来越快，但真正敢放心运行的很少", 0, portrait ? 170 : 96);
+        ctx.restore();
+      } else if (t < 3.8) {
+        const p = easeOutCubic(progress(t, 2.2, 2.55));
+        const shake = t < 2.48 ? Math.sin(t * 160) * 10 : 0;
+        ctx.save();
+        ctx.translate(cx + shake, cy - 10);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // 柔和红色警告光晕
+        const glow = ctx.createRadialGradient(0, 0, 30, 0, 0, portrait ? 460 : 520);
+        glow.addColorStop(0, "rgba(220, 38, 38, 0.24)");
+        glow.addColorStop(1, "rgba(220, 38, 38, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(-W / 2, -H / 2, W, H);
 
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = `800 ${portrait ? 78 : 96}px ${FONT_SANS}`;
+        ctx.font = `900 ${portrait ? 74 : 96}px ${FONT}`;
         if (portrait) {
-          ctx.fillText("AI WRITES CODE", 0, -24);
-          ctx.fillText("IN SECONDS.", 0, 74);
+          ctx.fillText("但你敢直接", 0, -44);
+          ctx.fillStyle = PAL.redHi;
+          ctx.fillText("双击运行吗？", 0, 54);
         } else {
-          ctx.fillText("AI WRITES CODE IN SECONDS.", 0, -6);
+          ctx.fillText("但你敢直接双击运行吗？", 0, -10);
         }
-        ctx.fillStyle = "rgba(215, 226, 236, 0.72)";
-        ctx.font = `500 ${portrait ? 34 : 30}px ${FONT_SANS}`;
-        ctx.fillText("AI 几秒钟就能写出上千行代码", 0, portrait ? 168 : 88);
-        ctx.restore();
-      } else if (lt < 3.65) {
-        // Phase B: Glitch flash "BUT DARE YOU RUN IT?"
-        const p = easeOutCubic(progress(lt, 2.2, 2.5));
-        const jitter = lt < 2.55 ? (Math.sin(lt * 190) * 14) : (Math.sin(lt * 40) * 2.5 * pulse);
-        ctx.save();
-        ctx.translate(cx, cy - 10);
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        const sz = portrait ? 80 : 104;
-        const lines = portrait ? ["BUT DARE YOU", "RUN IT?"] : ["BUT DARE YOU RUN IT?"];
-        ctx.font = `900 ${sz}px ${FONT_SANS}`;
-
-        // Chromatic glitch layers
-        lines.forEach((line, idx) => {
-          const ly = portrait ? (idx === 0 ? -44 : 56) : -6;
-          ctx.fillStyle = "rgba(255, 70, 62, 0.78)";
-          ctx.fillText(line, -8 + jitter, ly + 2);
-          ctx.fillStyle = "rgba(24, 183, 176, 0.78)";
-          ctx.fillText(line, 8 - jitter, ly - 2);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillText(line, jitter * 0.25, ly);
-        });
 
         ctx.globalAlpha = p;
-        ctx.fillStyle = "#FF8A80";
-        ctx.font = `700 ${portrait ? 36 : 32}px ${FONT_SANS}`;
-        ctx.fillText("但你敢直接运行它吗？", 0, portrait ? 160 : 94);
+        ctx.fillStyle = "#FECACA";
+        ctx.font = `600 ${portrait ? 32 : 34}px ${FONT}`;
+        ctx.fillText("万一乱改文件、偷偷联网或卡死电脑怎么办？", 0, portrait ? 166 : 94);
         ctx.restore();
-
-        // Subtle scan bars
-        ctx.fillStyle = "rgba(255, 92, 82, 0.14)";
-        ctx.fillRect(0, (lt * 900) % H, W, 6);
-        ctx.fillRect(0, ((lt * 1300) + 340) % H, W, 3);
       } else {
-        // Phase C: Horizontal teal prism slash revealing SICO x PRISM
-        const slash = easeOutCubic(progress(lt, 3.65, 4.15));
-        const reveal = easeOutBack(progress(lt, 3.85, 4.55));
+        const slash = easeOutCubic(progress(t, 3.8, 4.35));
+        const reveal = easeOutBack(progress(t, 3.95, 4.65));
 
-        // Beam slash
+        // 陶土橘 -> 钴蓝 光束切开画面
         ctx.save();
-        const beamH = lerp(64, 4, easeOutCubic(progress(lt, 3.65, 4.45)));
-        const grad = ctx.createLinearGradient(0, cy - beamH, 0, cy + beamH);
-        grad.addColorStop(0, "rgba(24,183,176,0)");
-        grad.addColorStop(0.5, `rgba(24,183,176,${lerp(0.95, 0.35, slash)})`);
-        grad.addColorStop(1, "rgba(24,183,176,0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, cy - beamH * 2, W * slash, beamH * 4);
+        const beamH = lerp(68, 4, easeOutCubic(progress(t, 3.8, 4.65)));
+        const bgGrad = ctx.createLinearGradient(0, 0, W, 0);
+        bgGrad.addColorStop(0, "rgba(249, 115, 22, 0.85)");
+        bgGrad.addColorStop(1, "rgba(96, 165, 250, 0.85)");
+        ctx.globalAlpha = lerp(0.8, 0.22, slash);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, cy - beamH / 2, W * slash, beamH);
         ctx.restore();
 
-        // Ambient rings
+        // 柔和双环
         ctx.save();
-        ctx.strokeStyle = `rgba(24, 183, 176, ${0.14 + pulse * 0.12})`;
+        ctx.strokeStyle = `rgba(96, 165, 250, ${0.14 + pulse * 0.08})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(cx, cy, (portrait ? 280 : 300) + pulse * 24, 0, Math.PI * 2);
+        ctx.arc(cx, cy, (portrait ? 290 : 310) + pulse * 16, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
-        // Title block
         ctx.save();
         ctx.translate(cx, cy);
-        ctx.scale(lerp(0.84, 1.0, reveal), lerp(0.84, 1.0, reveal));
+        ctx.scale(lerp(0.88, 1.0, reveal), lerp(0.88, 1.0, reveal));
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
-        // Small Prism crystal above title
-        drawMiniPrism(0, portrait ? -170 : -148, portrait ? 58 : 52, pulse);
+        drawLogoBadge(0, portrait ? -224 : -186, portrait ? 156 : 144, 34, pulse);
 
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = `900 ${portrait ? 104 : 132}px ${FONT_SANS}`;
-        ctx.fillText("SICO × PRISM", 0, portrait ? -40 : -28);
+        ctx.font = `900 ${portrait ? 128 : 148}px ${FONT}`;
+        ctx.fillText("Sico", 0, portrait ? -48 : -20);
 
-        ctx.fillStyle = TOKENS.accentHi;
-        ctx.font = `600 ${portrait ? 42 : 44}px ${FONT_SANS}`;
-        ctx.fillText("Code in. Interface out.", 0, portrait ? 52 : 66);
+        ctx.fillStyle = PAL.terracottaHi;
+        ctx.font = `700 ${portrait ? 40 : 42}px ${FONT}`;
+        ctx.fillText("一门为 AI 时代打造的安全编程语言", 0, portrait ? 62 : 76);
 
-        ctx.fillStyle = "rgba(215, 226, 236, 0.82)";
-        ctx.font = `500 ${portrait ? 26 : 24}px ${FONT_MONO}`;
-        ctx.fillText("DEFAULT-DENY SANDBOX · WASM COMPONENT · DIRECT2D", 0, portrait ? 132 : 134);
+        // 3 个简洁卖点标签
+        const tags = ["看得懂", "跑得稳", "敢直接用"];
+        ctx.font = `700 ${portrait ? 28 : 26}px ${FONT}`;
+        const widths = tags.map((s) => ctx.measureText(s).width + 52);
+        const gap = 22;
+        const total = widths.reduce((a, b) => a + b, 0) + gap * (tags.length - 1);
+        let rx = -total / 2;
+        tags.forEach((s, i) => {
+          drawPill(rx, portrait ? 148 : 146, s, {
+            font: `700 ${portrait ? 28 : 26}px ${FONT}`,
+            fill: "rgba(22, 31, 43, 0.90)",
+            stroke: i === 0 ? PAL.terracottaHi : i === 1 ? PAL.cobaltHi : PAL.emeraldHi,
+            color: "#FFFFFF",
+            h: portrait ? 58 : 54,
+            padX: 26,
+            r: 999
+          });
+          rx += widths[i] + gap;
+        });
         ctx.restore();
       }
     }
 
-    function drawMiniPrism(x, y, r, pulse) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(r * 0.92, r * 0.68);
-      ctx.lineTo(-r * 0.92, r * 0.68);
-      ctx.closePath();
-      const g = ctx.createLinearGradient(-r, -r, r, r);
-      g.addColorStop(0, "rgba(24, 183, 176, 0.45)");
-      g.addColorStop(0.5, "rgba(0, 124, 131, 0.25)");
-      g.addColorStop(1, "rgba(255, 255, 255, 0.35)");
-      ctx.fillStyle = g;
-      ctx.fill();
-      ctx.strokeStyle = TOKENS.accentHi;
-      ctx.lineWidth = 3 + pulse * 1.5;
-      ctx.stroke();
-
-      // Inner refraction line
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.32, r * 0.08);
-      ctx.lineTo(r * 0.22, -r * 0.12);
-      ctx.lineTo(r * 0.56, r * 0.28);
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
     // =========================================================================
-    // Scene 2: CODEX TERMINAL + COMPILER PIPELINE (6.0 - 13.5s)
+    // 场景 2：做了什么（6.5 - 11.7s，紧凑节拍 + 四卡依次高亮扫光）
     // =========================================================================
     function renderScene2(W, H, t) {
       const portrait = H > W;
-      const lt = t - 6.0;
-      const pulse = beatPulse(t);
+      const lt = t - SCENES[1].start;
+      const sweepIdx = lt >= 2.2 ? Math.floor((lt - 2.2) / 0.72) % 4 : -1;
+      const sweepLocal = lt >= 2.2 ? ((lt - 2.2) % 0.72) / 0.72 : 0;
+      const sweepPulse = sweepIdx >= 0 ? Math.sin(sweepLocal * Math.PI) : 0;
+      drawDarkBackdrop(W, H, 0.13, 0.15);
 
-      ctx.fillStyle = TOKENS.dark0;
-      ctx.fillRect(0, 0, W, H);
-      drawGrid(W, H, 64, "rgba(255,255,255,0.035)");
+      drawSceneHeader(
+        W, H,
+        "我们已经做了什么",
+        "不是 PPT，四层核心能力已全部落地",
+        null,
+        true,
+        true
+      );
 
-      const pad = portrait ? 52 : 68;
-      const topY = portrait ? 130 : 120;
-
-      // Section headline
-      ctx.save();
-      ctx.textAlign = "left";
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `700 ${portrait ? 22 : 20}px ${FONT_MONO}`;
-      ctx.fillText("STRICT TYPED FRONTEND → COMPONENT ABI", pad, topY);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${portrait ? 48 : 48}px ${FONT_SANS}`;
-      ctx.fillText("无隐式副作用 · 强类型契约 · 编译期封死风险", pad, topY + (portrait ? 60 : 54));
-      ctx.restore();
-
-      // Layout boxes
-      const termX = pad;
-      const termY = topY + (portrait ? 110 : 98);
-      const termW = portrait ? W - pad * 2 : 1080;
-      const termH = portrait ? 800 : 720;
-
-      const pipeX = portrait ? pad : termX + termW + 52;
-      const pipeY = portrait ? termY + termH + 56 : termY;
-      const pipeW = portrait ? W - pad * 2 : W - pipeX - pad;
-      const pipeH = portrait ? H - pipeY - 90 : termH;
-
-      // Terminal card
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.55)";
-      ctx.shadowBlur = 40;
-      roundRect(termX, termY, termW, termH, 16);
-      ctx.fillStyle = "#0F161F";
-      ctx.fill();
-      ctx.strokeStyle = TOKENS.darkBorder;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-
-      // Terminal titlebar
-      roundRect(termX, termY, termW, 54, 16);
-      ctx.fillStyle = "#16202C";
-      ctx.fill();
-      ctx.fillRect(termX, termY + 38, termW, 16);
-      const dots = ["#FF5F56", "#FFBD2E", "#27C93F"];
-      dots.forEach((c, i) => {
-        ctx.beginPath();
-        ctx.arc(termX + 28 + i * 24, termY + 27, 7, 0, Math.PI * 2);
-        ctx.fillStyle = c;
-        ctx.fill();
-      });
-      ctx.fillStyle = "#9FB1C3";
-      ctx.font = `600 17px ${FONT_MONO}`;
-      ctx.textAlign = "left";
-      ctx.fillText("sico check & build — converter.sico", termX + 114, termY + 33);
-
-      // Typing animation of real Sico code
-      const fullChars = SICO_CODE_LINES.join("\n").length;
-      const visibleChars = Math.floor(lerp(20, fullChars, easeOutCubic(progress(lt, 0.2, 5.2))));
-      let charsLeft = visibleChars;
-      const lineH = portrait ? 29 : 26;
-      const codeFontSz = portrait ? 19 : 18;
-      ctx.font = `500 ${codeFontSz}px ${FONT_MONO}`;
-
-      for (let i = 0; i < SICO_CODE_LINES.length; i++) {
-        const line = SICO_CODE_LINES[i];
-        const y = termY + 88 + i * lineH;
-        // Line number
-        ctx.fillStyle = "#48596A";
-        ctx.textAlign = "right";
-        ctx.fillText(String(i + 1).padStart(2, "0"), termX + 52, y);
-
-        if (charsLeft <= 0) break;
-        const shown = line.slice(0, Math.min(line.length, charsLeft));
-        charsLeft -= line.length + 1;
-
-        ctx.textAlign = "left";
-        drawHighlightedSicoLine(shown, termX + 76, y);
-
-        if (charsLeft <= 0 && Math.floor(lt * 3.5) % 2 === 0) {
-          const cw = ctx.measureText(shown).width;
-          ctx.fillStyle = TOKENS.accentHi;
-          ctx.fillRect(termX + 76 + cw + 4, y - codeFontSz + 3, 11, codeFontSz + 3);
+      const items = [
+        {
+          no: "01",
+          title: "完整编译器",
+          desc: "强类型、无空指针，源码直接编译成独立 Wasm 组件",
+          foot: "语法极简 · 编译报错清晰",
+          accent: PAL.terracottaHi
+        },
+        {
+          no: "02",
+          title: "默认拒绝沙箱",
+          desc: "不授权就不能碰文件、连网络或启动外部程序",
+          foot: "权限显式声明 · 越界即拦截",
+          accent: PAL.cobaltHi
+        },
+        {
+          no: "03",
+          title: "原生桌面界面",
+          desc: "不套浏览器壳，Win32 + Direct2D 秒级启动",
+          foot: "按钮 / 输入 / 滑块 / 标签页 / 滚轮",
+          accent: PAL.emeraldHi
+        },
+        {
+          no: "04",
+          title: "纯 Sico 生态包",
+          desc: "图像编解码、数组计算、CSV 表格统计已全部跑通",
+          foot: "零宿主权限 · 签名验签分发",
+          accent: PAL.amberHi
         }
-      }
-
-      // Compiler Pipeline Panel
-      const stages = [
-        { title: "SICO SOURCE", sub: "deterministic syntax & spans", col: "#3DE0D8" },
-        { title: "AST & EFFECT CHECK", sub: "explicit errors · zero null", col: "#18B7B0" },
-        { title: "TYPED SICO IR", sub: "14 types · 19 ops · 5 terminators", col: "#00A7A0" },
-        { title: "INDEPENDENT VERIFIER", sub: "blocks 9 mutation classes", col: "#237A57" },
-        { title: "WASM COMPONENT", sub: "WIT interface · Wasmtime 46", col: "#4BA3C3" },
-        { title: ".SAPP PACKAGE", sub: "signed · 24 Rust workspace crates", col: "#FFFFFF" }
       ];
 
-      ctx.save();
-      roundRect(pipeX, pipeY, pipeW, pipeH, 16);
-      ctx.fillStyle = "rgba(19, 27, 36, 0.85)";
-      ctx.fill();
-      ctx.strokeStyle = TOKENS.darkBorder;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-
-      const headerY = pipeY + 42;
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `700 ${portrait ? 20 : 18}px ${FONT_MONO}`;
-      ctx.textAlign = "left";
-      ctx.fillText("COMPILER PIPELINE", pipeX + 28, headerY);
-      ctx.fillStyle = "#8FA3B8";
-      ctx.textAlign = "right";
-      ctx.fillText("RUST 100%", pipeX + pipeW - 28, headerY);
-
       if (portrait) {
-        // 2x3 grid in portrait
-        const cols = 2, rows = 3;
-        const gap = 20;
-        const innerW = pipeW - 56 - gap;
-        const cw = innerW / cols;
-        const ch = (pipeH - 120 - gap * (rows - 1)) / rows;
-        stages.forEach((st, i) => {
-          const r = Math.floor(i / 2);
-          const c = i % 2;
-          const bx = pipeX + 28 + c * (cw + gap);
-          const by = pipeY + 76 + r * (ch + gap);
-          const act = easeOutCubic(progress(lt, 0.8 + i * 0.65, 1.35 + i * 0.65));
-          const activeGlow = lt > 1.2 + i * 0.65;
-          roundRect(bx, by, cw, ch, 12);
-          ctx.fillStyle = activeGlow ? "rgba(0, 124, 131, 0.22)" : "rgba(255,255,255,0.03)";
-          ctx.fill();
-          ctx.strokeStyle = activeGlow ? st.col : "#2A394A";
-          ctx.lineWidth = activeGlow ? 2.5 : 1.5;
-          ctx.stroke();
-
-          ctx.globalAlpha = lerp(0.35, 1, act);
-          ctx.textAlign = "left";
-          ctx.fillStyle = st.col;
-          ctx.font = `800 22px ${FONT_MONO}`;
-          ctx.fillText(`${i + 1}. ${st.title}`, bx + 20, by + 44);
-          ctx.fillStyle = "#B8C7D6";
-          ctx.font = `500 18px ${FONT_SANS}`;
-          ctx.fillText(st.sub, bx + 20, by + 84);
-          ctx.globalAlpha = 1;
+        const pad = 56;
+        const cw = W - pad * 2;
+        const ch = 260;
+        const gap = 30;
+        const startY = 340;
+        items.forEach((it, i) => {
+          const p = easeOutBack(progress(lt, 0.16 + i * 0.34, 0.62 + i * 0.34));
+          const x = pad;
+          const y = startY + i * (ch + gap);
+          drawFeatureCard(x, y, cw, ch, it, p, true, i === sweepIdx ? sweepPulse : 0);
+        });
+        drawPill(W / 2, H - 156, "全部由 Rust 从零打造 · 真实可编译、可打包、可运行", {
+          align: "center",
+          font: `700 24px ${FONT}`,
+          fill: "rgba(22, 31, 43, 0.92)",
+          stroke: PAL.cobaltHi,
+          color: "#FFFFFF",
+          h: 58,
+          padX: 30
         });
       } else {
-        // Vertical flow in landscape
-        const stepH = (pipeH - 120) / stages.length;
-        stages.forEach((st, i) => {
-          const bx = pipeX + 28;
-          const bw = pipeW - 56;
-          const bh = stepH - 22;
-          const by = pipeY + 74 + i * stepH;
-          const act = easeOutCubic(progress(lt, 0.7 + i * 0.75, 1.3 + i * 0.75));
-          const active = lt > 0.75 + i * 0.75;
-
-          roundRect(bx, by, bw, bh, 12);
-          ctx.fillStyle = active ? "rgba(0, 124, 131, 0.18)" : "rgba(255,255,255,0.03)";
-          ctx.fill();
-          ctx.strokeStyle = active ? st.col : "#2A394A";
-          ctx.lineWidth = active ? 2.5 : 1.5;
-          ctx.stroke();
-
-          // Left accent bar
-          roundRect(bx + 12, by + 16, 6, bh - 32, 3);
-          ctx.fillStyle = active ? st.col : "#2A394A";
-          ctx.fill();
-
-          ctx.save();
-          ctx.globalAlpha = lerp(0.35, 1, act);
-          ctx.textAlign = "left";
-          ctx.fillStyle = "#FFFFFF";
-          ctx.font = `800 21px ${FONT_MONO}`;
-          ctx.fillText(st.title, bx + 34, by + bh * 0.42);
-          ctx.fillStyle = "#9FB1C3";
-          ctx.font = `500 17px ${FONT_SANS}`;
-          ctx.fillText(st.sub, bx + 34, by + bh * 0.74);
-
-          if (active) {
-            ctx.textAlign = "right";
-            ctx.fillStyle = st.col;
-            ctx.font = `700 16px ${FONT_MONO}`;
-            ctx.fillText("PASS ✓", bx + bw - 22, by + bh * 0.54);
-          }
-          ctx.restore();
-
-          // Connector arrow
-          if (i < stages.length - 1) {
-            const ax = pipeX + pipeW / 2;
-            ctx.strokeStyle = active ? TOKENS.accentHi : "#2A394A";
-            ctx.lineWidth = 2 + (active ? pulse * 1.2 : 0);
-            ctx.beginPath();
-            ctx.moveTo(ax, by + bh);
-            ctx.lineTo(ax, by + stepH);
-            ctx.stroke();
-          }
+        const padX = 110;
+        const gapX = 44;
+        const gapY = 38;
+        const cw = (W - padX * 2 - gapX) / 2;
+        const ch = 250;
+        const startY = 278;
+        items.forEach((it, i) => {
+          const p = easeOutBack(progress(lt, 0.16 + i * 0.34, 0.62 + i * 0.34));
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          const x = padX + col * (cw + gapX);
+          const y = startY + row * (ch + gapY);
+          drawFeatureCard(x, y, cw, ch, it, p, false, i === sweepIdx ? sweepPulse : 0);
         });
-      }
-
-      // Status toast at bottom of terminal
-      if (lt > 4.2) {
-        const tp = easeOutBack(progress(lt, 4.2, 4.7));
+        const bp = easeOutCubic(progress(lt, 1.75, 2.25));
         ctx.save();
-        ctx.globalAlpha = clamp(tp, 0, 1);
-        drawBadge(termX + 28, termY + termH - 64, "✓ sico build → byte-identical component.wasm  ·  24 Rust crates", {
-          font: `700 ${portrait ? 18 : 17}px ${FONT_MONO}`,
-          fill: "rgba(35, 122, 87, 0.25)",
-          stroke: "#3BC18A",
-          color: "#A8F0CE",
-          h: 40,
-          padX: 16
+        ctx.globalAlpha = bp;
+        drawPill(W / 2, H - 122, "全部由 Rust 从零打造 · 真实可编译、可打包、可运行", {
+          align: "center",
+          font: `700 25px ${FONT}`,
+          fill: "rgba(22, 31, 43, 0.92)",
+          stroke: PAL.cobaltHi,
+          color: "#FFFFFF",
+          h: 58,
+          padX: 36
         });
         ctx.restore();
       }
     }
 
-    function drawHighlightedSicoLine(text, x, y) {
-      if (text.trimStart().startsWith("//")) {
-        ctx.fillStyle = "#6B8299";
-        ctx.fillText(text, x, y);
-        return;
+    function drawFeatureCard(x, y, w, h, it, p, portrait, glow = 0) {
+      if (p <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(p, 0, 1);
+      ctx.translate(0, lerp(36, 0, clamp(p, 0, 1)));
+
+      if (glow > 0.02) {
+        ctx.save();
+        ctx.shadowColor = it.accent;
+        ctx.shadowBlur = 28 * glow;
+        roundRect(x, y, w, h, 20);
+        ctx.fillStyle = "rgba(22, 31, 43, 0.96)";
+        ctx.fill();
+        ctx.restore();
       }
-      const keywords = new Set(["enum", "case", "end", "interface", "function", "returns", "use", "pkg", "version", "expose"]);
-      const types = new Set(["U64", "Bytes", "Result", "Text", "ImageCodec", "ui_role", "ui_event", "primary", "secondary"]);
-      const parts = text.split(/(\s+|[():,[\]])/);
-      let cx = x;
-      for (const p of parts) {
-        if (!p) continue;
-        if (keywords.has(p)) ctx.fillStyle = "#3DE0D8";
-        else if (types.has(p)) ctx.fillStyle = "#FFD580";
-        else if (/^\d+$/.test(p)) ctx.fillStyle = "#FF9E80";
-        else if (/^[():,[\]]$/.test(p)) ctx.fillStyle = "#8FA3B8";
-        else ctx.fillStyle = "#E6EDF3";
-        ctx.fillText(p, cx, y);
-        cx += ctx.measureText(p).width;
-      }
+      roundRect(x, y, w, h, 20);
+      ctx.fillStyle = "rgba(22, 31, 43, 0.92)";
+      ctx.fill();
+      ctx.strokeStyle = it.accent;
+      ctx.lineWidth = 2.4 + glow * 2.2;
+      ctx.stroke();
+
+      // 左侧竖条
+      roundRect(x + 24, y + 32, 8, h - 64, 4);
+      ctx.fillStyle = it.accent;
+      ctx.fill();
+
+      // 编号胶囊
+      drawPill(x + 56, y + 36, it.no, {
+        font: `800 20px ${FONT}`,
+        fill: "rgba(255,255,255,0.08)",
+        stroke: it.accent,
+        color: it.accent,
+        h: 38,
+        padX: 16
+      });
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `800 ${portrait ? 38 : 36}px ${FONT}`;
+      ctx.fillText(it.title, x + 138, y + 56);
+
+      ctx.fillStyle = "#DCE5F0";
+      ctx.font = `500 ${portrait ? 27 : 25}px ${FONT}`;
+      ctx.fillText(it.desc, x + 56, y + (portrait ? 142 : 134));
+
+      ctx.fillStyle = it.accent;
+      ctx.font = `700 ${portrait ? 23 : 21}px ${FONT}`;
+      ctx.fillText("✓  " + it.foot, x + 56, y + h - 46);
+      ctx.restore();
     }
 
     // =========================================================================
-    // Scene 3: CAPABILITY RADAR + FAIL-CLOSED SHIELD (13.5 - 21.0s)
+    // 场景 3：安全沙箱（14.5 - 22.0s）
     // =========================================================================
     function renderScene3(W, H, t) {
       const portrait = H > W;
-      const lt = t - 13.5;
+      const lt = t - SCENES[2].start;
       const pulse = beatPulse(t);
+      drawDarkBackdrop(W, H, 0.14, 0.14);
 
-      ctx.fillStyle = "#080E12";
-      ctx.fillRect(0, 0, W, H);
-      drawGrid(W, H, 64, "rgba(24, 183, 176, 0.045)");
+      drawSceneHeader(
+        W, H,
+        "核心安全机制",
+        "没给权限，一步都越不了界",
+        null,
+        true,
+        true
+      );
 
       const cx = W / 2;
-      const cy = portrait ? H * 0.44 : H * 0.47;
-      const maxR = portrait ? 380 : 350;
+      const cy = portrait ? H * 0.44 : H * 0.50;
+      const maxR = portrait ? 300 : 285;
 
-      // Title
+      // 雷达同心圆
       ctx.save();
-      ctx.textAlign = "center";
-      ctx.fillStyle = TOKENS.redGlow;
-      ctx.font = `700 ${portrait ? 22 : 20}px ${FONT_MONO}`;
-      ctx.fillText("DEFAULT-DENY CAPABILITY SANDBOX", cx, portrait ? 132 : 114);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${portrait ? 48 : 54}px ${FONT_SANS}`;
-      ctx.fillText("没授权？一切越界行为，当场拦截。", cx, portrait ? 194 : 176);
-      ctx.restore();
-
-      // Radar circles
-      ctx.save();
-      for (let i = 1; i <= 4; i++) {
+      for (let i = 1; i <= 3; i++) {
         ctx.beginPath();
-        ctx.arc(cx, cy, (maxR / 4) * i, 0, Math.PI * 2);
-        ctx.strokeStyle = i === 2 ? "rgba(24, 183, 176, 0.35)" : "rgba(24, 183, 176, 0.14)";
-        ctx.lineWidth = i === 2 ? 2 : 1;
+        ctx.arc(cx, cy, (maxR / 3) * i, 0, Math.PI * 2);
+        ctx.strokeStyle = i === 2 ? "rgba(96, 165, 250, 0.30)" : "rgba(96, 165, 250, 0.14)";
+        ctx.lineWidth = 2;
         ctx.stroke();
       }
-      // Crosshair
-      ctx.beginPath();
-      ctx.moveTo(cx - maxR - 30, cy); ctx.lineTo(cx + maxR + 30, cy);
-      ctx.moveTo(cx, cy - maxR - 30); ctx.lineTo(cx, cy + maxR + 30);
-      ctx.strokeStyle = "rgba(24, 183, 176, 0.12)";
-      ctx.stroke();
-
-      // Sweep cone
-      const angle = lt * 1.45;
+      // 扫描扇形
+      const angle = lt * 1.4;
       ctx.translate(cx, cy);
       ctx.rotate(angle);
-      const sweep = ctx.createRadialGradient(0, 0, 10, 0, 0, maxR);
-      sweep.addColorStop(0, "rgba(24, 183, 176, 0.25)");
-      sweep.addColorStop(1, "rgba(24, 183, 176, 0.0)");
+      const sweep = ctx.createRadialGradient(0, 0, 12, 0, 0, maxR);
+      sweep.addColorStop(0, "rgba(96, 165, 250, 0.25)");
+      sweep.addColorStop(1, "rgba(96, 165, 250, 0)");
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, maxR, -0.55, 0);
@@ -979,64 +951,64 @@
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(maxR, 0);
-      ctx.strokeStyle = "rgba(24, 183, 176, 0.65)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(96, 165, 250, 0.65)";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.restore();
 
-      // Hexagonal Shield around .sapp core
-      const shieldR = portrait ? 132 : 122;
+      // 中心六边形护盾
+      const shieldR = portrait ? 128 : 126;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI / 3) * i - Math.PI / 6;
-        const px = Math.cos(a) * (shieldR + pulse * 6);
-        const py = Math.sin(a) * (shieldR + pulse * 6);
+        const px = Math.cos(a) * (shieldR + pulse * 5);
+        const py = Math.sin(a) * (shieldR + pulse * 5);
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.closePath();
-      ctx.fillStyle = "rgba(0, 124, 131, 0.22)";
+      ctx.fillStyle = "rgba(37, 99, 235, 0.22)";
       ctx.fill();
-      ctx.strokeStyle = TOKENS.accentHi;
+      ctx.strokeStyle = PAL.cobaltHi;
       ctx.lineWidth = 4;
       ctx.stroke();
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = `900 32px ${FONT_MONO}`;
-      ctx.fillText(".SAPP", 0, -10);
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `700 17px ${FONT_MONO}`;
-      ctx.fillText("WASM CORE", 0, 22);
+      ctx.font = `900 ${portrait ? 34 : 34}px ${FONT}`;
+      ctx.fillText("Sico 沙箱", 0, -10);
+      ctx.fillStyle = PAL.cobaltHi;
+      ctx.font = `700 ${portrait ? 20 : 19}px ${FONT}`;
+      ctx.fillText("默认拒绝", 0, 30);
       ctx.restore();
 
-      // 3 Incoming attacks deflected
+      // 3 类拦截演示（坐标严格避开护盾和底栏）
       const attacks = [
         {
-          label: "fs.write('/etc/hosts')",
-          verdict: "DENIED: NO --grant-fs",
-          t0: 0.7,
-          angle: portrait ? -Math.PI * 0.76 : -Math.PI * 0.82,
-          badgeOffset: portrait ? { x: -24, y: -330, align: "center" } : { x: -560, y: -155, align: "center" },
-          color: "#FF5C52"
+          req: "尝试修改系统文件",
+          verdict: "✕ 已拦截：未授予文件权限",
+          t0: 0.45,
+          angle: portrait ? -Math.PI * 0.72 : -Math.PI * 0.86,
+          card: portrait ? { x: cx, y: 400 } : { x: 350, y: 440 },
+          color: PAL.redHi
         },
         {
-          label: "http.fetch('evil.example')",
-          verdict: "DENIED: DEFAULT-DENY",
-          t0: 2.3,
-          angle: portrait ? -Math.PI * 0.24 : -Math.PI * 0.16,
-          badgeOffset: portrait ? { x: 0, y: 290, align: "center" } : { x: 560, y: -135, align: "center" },
-          color: "#FF5C52"
+          req: "尝试偷偷连接外网",
+          verdict: "✕ 已拦截：未授予网络权限",
+          t0: 1.7,
+          angle: portrait ? -Math.PI * 0.28 : -Math.PI * 0.14,
+          card: portrait ? { x: cx, y: 1320 } : { x: W - 350, y: 440 },
+          color: PAL.redHi
         },
         {
-          label: "spawn_task(1025)",
-          verdict: "FAIL-CLOSED: LIMIT 1024",
-          t0: 3.9,
-          angle: portrait ? Math.PI * 0.5 : Math.PI * 0.28,
-          badgeOffset: portrait ? { x: 0, y: 405, align: "center" } : { x: 530, y: 155, align: "center" },
-          color: "#FF9F43"
+          req: "任务暴涨 / 死循环",
+          verdict: "✕ 已拦截：触发资源上限",
+          t0: 2.95,
+          angle: portrait ? Math.PI * 0.50 : Math.PI * 0.22,
+          card: portrait ? { x: cx, y: 1470 } : { x: W - 350, y: 690 },
+          color: PAL.amberHi
         }
       ];
 
@@ -1044,8 +1016,8 @@
         const elapsed = lt - atk.t0;
         if (elapsed < 0) return;
 
-        const approach = clamp(elapsed / 0.65, 0, 1);
-        const startR = maxR + 180;
+        const approach = clamp(elapsed / 0.55, 0, 1);
+        const startR = maxR + 110;
         const hitR = shieldR + 14;
         const curR = lerp(startR, hitR, easeOutCubic(approach));
         const px = cx + Math.cos(atk.angle) * curR;
@@ -1053,731 +1025,611 @@
         const hx = cx + Math.cos(atk.angle) * hitR;
         const hy = cy + Math.sin(atk.angle) * hitR;
 
-        // Incoming laser ray
+        // 射线
         ctx.save();
         ctx.strokeStyle = atk.color;
-        ctx.lineWidth = 3;
-        ctx.setLineDash([10, 8]);
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([12, 8]);
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(atk.angle) * (maxR + 140), cy + Math.sin(atk.angle) * (maxR + 140));
+        ctx.moveTo(cx + Math.cos(atk.angle) * (maxR + 90), cy + Math.sin(atk.angle) * (maxR + 90));
         ctx.lineTo(approach < 1 ? px : hx, approach < 1 ? py : hy);
         ctx.stroke();
         ctx.restore();
 
-        // Impact shockwave ring
         if (approach >= 1) {
-          const ringT = (elapsed - 0.65) % 2.4;
-          const rp = clamp(ringT / 0.9, 0, 1);
+          // 撞击波纹
+          const rp = clamp(((elapsed - 0.55) % 2.2) / 0.9, 0, 1);
           if (rp < 1) {
             ctx.save();
             ctx.beginPath();
-            ctx.arc(hx, hy, 12 + rp * 84, 0, Math.PI * 2);
+            ctx.arc(hx, hy, 12 + rp * 70, 0, Math.PI * 2);
             ctx.strokeStyle = atk.color;
             ctx.globalAlpha = 1 - rp;
             ctx.lineWidth = 4 * (1 - rp);
             ctx.stroke();
             ctx.restore();
           }
-          // Dot at shield boundary
           ctx.save();
           ctx.beginPath();
-          ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 9, 0, Math.PI * 2);
           ctx.fillStyle = atk.color;
           ctx.fill();
           ctx.restore();
 
-          // Callout Card
-          const bx = cx + atk.badgeOffset.x;
-          const by = cy + atk.badgeOffset.y;
-          const cardW = 390, cardH = 82;
-          const pop = easeOutBack(clamp((elapsed - 0.65) / 0.38, 0, 1));
+          // 大字号白话拦截卡片
+          const cardW = portrait ? 780 : 470;
+          const cardH = portrait ? 112 : 114;
+          const pop = easeOutBack(clamp((elapsed - 0.55) / 0.35, 0, 1));
           ctx.save();
-          ctx.translate(bx, by);
-          ctx.scale(lerp(0.85, 1, pop), lerp(0.85, 1, pop));
-          roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
-          ctx.fillStyle = "rgba(22, 16, 18, 0.94)";
+          ctx.translate(atk.card.x, atk.card.y);
+          ctx.scale(lerp(0.88, 1, pop), lerp(0.88, 1, pop));
+          roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 16);
+          ctx.fillStyle = "rgba(26, 20, 22, 0.94)";
           ctx.fill();
           ctx.strokeStyle = atk.color;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.4;
           ctx.stroke();
 
           ctx.textAlign = "left";
-          ctx.fillStyle = "#D7E2EC";
-          ctx.font = `600 18px ${FONT_MONO}`;
-          ctx.fillText(atk.label, -cardW / 2 + 18, -12);
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#E5ECF4";
+          ctx.font = `600 ${portrait ? 26 : 24}px ${FONT}`;
+          ctx.fillText(atk.req, -cardW / 2 + 28, -20);
           ctx.fillStyle = atk.color;
-          ctx.font = `800 19px ${FONT_MONO}`;
-          ctx.fillText("✕ " + atk.verdict, -cardW / 2 + 18, 18);
+          ctx.font = `800 ${portrait ? 28 : 26}px ${FONT}`;
+          ctx.fillText(atk.verdict, -cardW / 2 + 28, 24);
           ctx.restore();
         }
       });
 
-      // Bottom Telemetry Strip
+      // 底部 3 项简洁指标
       const metrics = [
-        { k: "POLICY", v: "DEFAULT-DENY" },
-        { k: "TASK BOUND", v: "1,024 MAX" },
-        { k: "CANCEL CHAIN", v: "6.7 ms" },
-        { k: "256 MiB STREAM RSS", v: "10.8 MiB" }
+        { k: "默认权限", v: "全部拒绝", col: PAL.terracottaHi },
+        { k: "流式处理内存", v: "仅 10.8 MB", col: PAL.cobaltHi },
+        { k: "任务强制取消", v: "6.7 毫秒", col: PAL.emeraldHi }
       ];
-      const stripY = H - (portrait ? 180 : 122);
-      const stripW = portrait ? W - 96 : W - 160;
+      const stripW = portrait ? W - 112 : W - 240;
       const stripX = (W - stripW) / 2;
-      const itemW = portrait ? (stripW - 20) / 2 : (stripW - 60) / 4;
-      const itemH = 74;
+      const gap = 28;
+      const mw = (stripW - gap * (metrics.length - 1)) / metrics.length;
+      const mh = portrait ? 128 : 108;
+      const my = H - (portrait ? 210 : 162);
 
       metrics.forEach((m, i) => {
-        const mx = portrait ? stripX + (i % 2) * (itemW + 20) : stripX + i * (itemW + 20);
-        const my = portrait ? stripY + Math.floor(i / 2) * (itemH + 16) - 44 : stripY;
-        roundRect(mx, my, itemW, itemH, 10);
-        ctx.fillStyle = "rgba(19, 27, 36, 0.9)";
+        const mx = stripX + i * (mw + gap);
+        roundRect(mx, my, mw, mh, 16);
+        ctx.fillStyle = "rgba(22, 31, 43, 0.92)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(24, 183, 176, 0.35)";
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = PAL.darkBorder;
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.textAlign = "center";
-        ctx.fillStyle = "#8FA3B8";
-        ctx.font = `600 14px ${FONT_MONO}`;
-        ctx.fillText(m.k, mx + itemW / 2, my + 24);
-        ctx.fillStyle = TOKENS.accentHi;
-        ctx.font = `800 24px ${FONT_MONO}`;
-        ctx.fillText(m.v, mx + itemW / 2, my + 54);
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = PAL.textMuted;
+        ctx.font = `600 ${portrait ? 22 : 20}px ${FONT}`;
+        ctx.fillText(m.k, mx + mw / 2, my + mh * 0.34);
+        ctx.fillStyle = m.col;
+        ctx.font = `900 ${portrait ? 30 : 32}px ${FONT}`;
+        ctx.fillText(m.v, mx + mw / 2, my + mh * 0.70);
       });
     }
 
     // =========================================================================
-    // Scene 4: PRISM OPTICAL REFRACTION (21.0 - 28.5s) — LIGHT MODE #F5F4F0
+    // 场景 4：能干什么（22.0 - 30.0s）— 亮色纸面 + 3 张真实 Direct2D 截图
     // =========================================================================
     function renderScene4(W, H, t) {
       const portrait = H > W;
-      const lt = t - 21.0;
-      const pulse = beatPulse(t);
+      const lt = t - SCENES[3].start;
 
-      // Dramatic light transition to authentic prism-v1.1 warm paper
-      ctx.fillStyle = TOKENS.bg;
+      ctx.fillStyle = PAL.lightBg;
       ctx.fillRect(0, 0, W, H);
-      drawGrid(W, H, 48, "rgba(29, 35, 42, 0.045)");
+      drawSoftGrid(W, H, 56, "rgba(27, 34, 43, 0.045)");
 
-      // Top headline
-      const pad = portrait ? 56 : 72;
-      ctx.save();
-      ctx.textAlign = "center";
-      const hx = W / 2;
-      const hy = portrait ? 148 : 136;
-      ctx.fillStyle = TOKENS.accent;
-      ctx.font = `700 ${portrait ? 22 : 20}px ${FONT_MONO}`;
-      ctx.fillText("PRISM-V1.1 DESIGN SYSTEM · WIN32 + DIRECT2D", hx, hy);
+      drawSceneHeader(
+        W, H,
+        "用 Sico 能做什么",
+        "不靠 Electron，直接写出轻量原生软件",
+        "冷启动仅 32 毫秒 · 原生支持按钮、输入、滑块、标签页与滚轮交互",
+        false,
+        true
+      );
 
-      ctx.fillStyle = TOKENS.text;
-      ctx.font = `900 ${portrait ? 52 : 62}px ${FONT_SANS}`;
-      ctx.fillText(portrait ? "NO ELECTRON. NO JS." : "NO ELECTRON. NO JS. PURE DIRECT2D.", hx, hy + (portrait ? 64 : 66));
-
-      ctx.fillStyle = TOKENS.text2;
-      ctx.font = `600 ${portrait ? 30 : 28}px ${FONT_SANS}`;
-      ctx.fillText("零 JS 引擎 · 32.3 ms 原生冷启动中位数 · 16 组 WCAG 对比度基线", hx, hy + (portrait ? 124 : 118));
-      ctx.restore();
-
-      // Optical Prism center
-      const px = portrait ? W / 2 : W * 0.42;
-      const py = portrait ? H * 0.46 : H * 0.56;
-      const pr = portrait ? 145 : 165;
-
-      // Incoming dark beam from left
-      const inProg = easeOutCubic(progress(lt, 0.1, 0.85));
-      ctx.save();
-      const beamStartX = 0;
-      const beamEndX = px - pr * 0.42;
-      ctx.strokeStyle = TOKENS.text;
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.moveTo(beamStartX, py + 12);
-      ctx.lineTo(lerp(beamStartX, beamEndX, inProg), py + 12);
-      ctx.stroke();
-
-      // Code label riding on incoming beam
-      if (inProg > 0.4) {
-        drawBadge(portrait ? 180 : 220, py - 52, "code.sico → .sapp", {
-          font: `700 20px ${FONT_MONO}`,
-          fill: TOKENS.text,
-          color: "#FFFFFF",
-          h: 38,
-          padX: 16
-        });
-      }
-      ctx.restore();
-
-      // Outgoing spectral rays
-      const rays = [
-        { hex: TOKENS.accent,       name: "accent",       wcag: "5.74:1", dy: -165 },
-        { hex: TOKENS.accentHi,     name: "highlight",    wcag: "DECOR",  dy: -100 },
-        { hex: TOKENS.success,      name: "success",      wcag: "4.78:1", dy: -35  },
-        { hex: TOKENS.text,         name: "text-primary", wcag: "14.39:1",dy: 35   },
-        { hex: TOKENS.warning,      name: "warning",      wcag: "6.18:1", dy: 100  },
-        { hex: TOKENS.error,        name: "error",        wcag: "5.94:1", dy: 165  }
+      const cards = [
+        {
+          img: IMAGES.converterPreviewV2 || IMAGES.converterDropdown,
+          title: "图片格式转换器",
+          sub: "真实 PNG 解码预览 · 越界读写自动拦截",
+          accent: PAL.terracotta
+        },
+        {
+          img: IMAGES.galleryV2Glass || IMAGES.galleryV2Overview,
+          title: "原生界面组件库",
+          sub: "云母 / 棱镜 / 磨玻璃三材质 · 真实 16px 模糊",
+          accent: PAL.cobalt
+        },
+        {
+          img: IMAGES.dataViewerOverview,
+          title: "CSV 数据分析看板",
+          sub: "纯 Sico 包实时筛选、排序与分组统计",
+          accent: PAL.emerald
+        }
       ];
-      const rayProg = easeOutCubic(progress(lt, 0.75, 1.85));
 
-      rays.forEach((ray, i) => {
-        const startX = px + pr * 0.42;
-        const startY = py - 8 + i * 7;
-        const endX = portrait ? W - 110 : W * 0.65;
-        const endY = py + ray.dy * (portrait ? 0.95 : 1.15);
-        ctx.save();
-        ctx.strokeStyle = ray.hex;
-        ctx.lineWidth = 7;
-        ctx.globalAlpha = 0.88;
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(lerp(startX, endX, rayProg), lerp(startY, endY, rayProg));
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Triangle Glass Prism
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.shadowColor = "rgba(0, 124, 131, 0.22)";
-      ctx.shadowBlur = 40;
-      ctx.beginPath();
-      ctx.moveTo(0, -pr);
-      ctx.lineTo(pr * 0.92, pr * 0.72);
-      ctx.lineTo(-pr * 0.92, pr * 0.72);
-      ctx.closePath();
-      const pg = ctx.createLinearGradient(-pr, -pr, pr, pr);
-      pg.addColorStop(0, "rgba(255,255,255,0.94)");
-      pg.addColorStop(0.55, "rgba(236,246,246,0.88)");
-      pg.addColorStop(1, "rgba(24,183,176,0.22)");
-      ctx.fillStyle = pg;
-      ctx.fill();
-      ctx.strokeStyle = TOKENS.accent;
-      ctx.lineWidth = 4 + pulse * 1.2;
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.fillStyle = TOKENS.accent;
-      ctx.font = `800 22px ${FONT_MONO}`;
-      ctx.fillText("PRISM v1.1", px, py + 28);
-      ctx.restore();
-
-      // Token cards
       if (portrait) {
-        const cardW = (W - 112 - 24) / 2;
-        const cardH = 84;
-        const startY = H * 0.67;
-        rays.forEach((ray, i) => {
-          const pop = easeOutBack(progress(lt, 1.0 + i * 0.2, 1.55 + i * 0.2));
-          if (pop <= 0.01) return;
-          const cxCard = 56 + (i % 2) * (cardW + 24);
-          const cyCard = startY + Math.floor(i / 2) * (cardH + 20);
+        const ch = 384;
+        const cw = Math.round(ch * (960 / 640)); // 576px, 紧贴 3:2 实机画面比例，无多余白边
+        const x = Math.round((W - cw) / 2);
+        const startY = 376;
+        const gap = 106;
+        cards.forEach((c, i) => {
+          const p = easeOutBack(progress(lt, 0.15 + i * 0.45, 0.75 + i * 0.45));
+          const y = startY + i * (ch + gap);
           ctx.save();
-          ctx.globalAlpha = clamp(pop, 0, 1);
-          drawTokenChip(cxCard, cyCard, cardW, cardH, ray);
+          ctx.globalAlpha = clamp(p, 0, 1);
+          ctx.translate(0, lerp(40, 0, clamp(p, 0, 1)));
+          drawScreenshotCard(c.img, x, y, cw, ch, 14, c.accent, "rgba(27,34,43,0.16)");
+
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = PAL.ink;
+          ctx.font = `800 30px ${FONT}`;
+          ctx.fillText(c.title, x + 4, y + ch + 36);
+
+          ctx.fillStyle = PAL.ink2;
+          ctx.font = `500 22px ${FONT}`;
+          ctx.fillText(c.sub, x + 4, y + ch + 72);
           ctx.restore();
         });
       } else {
-        const cardX = W * 0.655;
-        const cardW = W - cardX - 72;
-        const cardH = 66;
-        rays.forEach((ray, i) => {
-          const pop = easeOutBack(progress(lt, 1.0 + i * 0.22, 1.55 + i * 0.22));
-          if (pop <= 0.01) return;
-          const cyCard = py + ray.dy * 1.15 - cardH / 2;
+        const padX = 74;
+        const gap = 36;
+        const cw = (W - padX * 2 - gap * 2) / 3;
+        const ch = Math.round(cw * (640 / 960));
+        const startY = 360;
+        cards.forEach((c, i) => {
+          const p = easeOutBack(progress(lt, 0.15 + i * 0.45, 0.75 + i * 0.45));
+          const x = padX + i * (cw + gap);
+          const y = startY + (i === 1 ? -18 : 10);
           ctx.save();
-          ctx.globalAlpha = clamp(pop, 0, 1);
-          ctx.translate(lerp(40, 0, clamp(pop, 0, 1)), 0);
-          drawTokenChip(cardX, cyCard, cardW, cardH, ray);
+          ctx.globalAlpha = clamp(p, 0, 1);
+          ctx.translate(0, lerp(48, 0, clamp(p, 0, 1)));
+          drawScreenshotCard(c.img, x, y, cw, ch, 14, c.accent, "rgba(27,34,43,0.18)");
+
+          drawPill(x, y + ch + 26, c.title, {
+            font: `800 26px ${FONT}`,
+            fill: PAL.surface,
+            stroke: c.accent,
+            color: PAL.ink,
+            h: 50,
+            padX: 22
+          });
+
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = PAL.ink2;
+          ctx.font = `600 22px ${FONT}`;
+          ctx.fillText(c.sub, x + 6, y + ch + 104);
           ctx.restore();
         });
+
+        drawPill(W / 2, H - 108, "以上画面全部由真实 Sico 源码 + Win32 Direct2D 直接渲染，零网页套壳", {
+          align: "center",
+          font: `700 23px ${FONT}`,
+          fill: PAL.surface,
+          stroke: PAL.borderStrong,
+          color: PAL.ink,
+          h: 54,
+          padX: 32
+        });
       }
-
-      // Bottom pill
-      drawBadge(W / 2, H - 96, "STARTUP MEDIAN 32.3 ms  ·  4px GRID  ·  EXPLICIT ROLES  ·  NO LIVE ALPHA", {
-        align: "center",
-        font: `700 ${portrait ? 18 : 19}px ${FONT_MONO}`,
-        fill: TOKENS.surface,
-        stroke: TOKENS.borderStrong,
-        color: TOKENS.text,
-        h: 44,
-        padX: 22
-      });
-    }
-
-    function drawTokenChip(x, y, w, h, ray) {
-      roundRect(x, y, w, h, 8);
-      ctx.fillStyle = TOKENS.surface;
-      ctx.fill();
-      ctx.strokeStyle = TOKENS.borderStrong;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      roundRect(x + 12, y + 12, h - 24, h - 24, 6);
-      ctx.fillStyle = ray.hex;
-      ctx.fill();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = TOKENS.text;
-      ctx.font = `700 20px ${FONT_MONO}`;
-      ctx.fillText(ray.hex, x + h, y + h * 0.42);
-      ctx.fillStyle = TOKENS.text2;
-      ctx.font = `600 16px ${FONT_SANS}`;
-      ctx.fillText(ray.name, x + h, y + h * 0.74);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = TOKENS.accent;
-      ctx.font = `700 17px ${FONT_MONO}`;
-      ctx.fillText(ray.wcag, x + w - 16, y + h * 0.56);
     }
 
     // =========================================================================
-    // Scene 5: REAL NATIVE UI + DETERMINISTIC SHA-256 (28.5 - 36.5s)
+    // 场景 5：适合 AI 协作（30.0 - 37.5s）— 双进程逐像素一致
     // =========================================================================
     function renderScene5(W, H, t) {
       const portrait = H > W;
-      const lt = t - 28.5;
+      const lt = t - SCENES[4].start;
+      const switchToCobalt = lt > 3.5;
+      const activeImg = switchToCobalt ? IMAGES.galleryV2Cobalt : IMAGES.dataViewerGrouped;
+      const activeName = switchToCobalt ? "原生界面组件库（钴蓝主题）" : "CSV 数据分析看板（分组统计）";
 
-      ctx.fillStyle = TOKENS.bg;
+      ctx.fillStyle = PAL.lightBg;
       ctx.fillRect(0, 0, W, H);
-      drawGrid(W, H, 48, "rgba(29, 35, 42, 0.045)");
+      drawSoftGrid(W, H, 56, "rgba(27, 34, 43, 0.045)");
 
-      if (lt < 4.0) {
-        // 5A: Real Gallery & Converter Direct2D Screenshots
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.fillStyle = TOKENS.accent;
-        ctx.font = `700 ${portrait ? 22 : 20}px ${FONT_MONO}`;
-        ctx.fillText("CLEAN-ROOM CONSUMER EVIDENCE · UI@1.1", W / 2, portrait ? 132 : 114);
-        ctx.fillStyle = TOKENS.text;
-        ctx.font = `900 ${portrait ? 48 : 56}px ${FONT_SANS}`;
-        ctx.fillText("100% 真实 Sico 源码 + Direct2D 渲染画面", W / 2, portrait ? 196 : 178);
-        ctx.restore();
+      drawSceneHeader(
+        W, H,
+        "为什么适合 AI 协作",
+        "写得对不对，机器自己就能验收",
+        null,
+        false,
+        true
+      );
 
-        const cards = [
-          { img: IMAGES.galleryDefault,    title: "UI Gallery · Brand Prism",   sub: "880×560 · ui@1.1 · 13 functions" },
-          { img: IMAGES.galleryPalette,    title: "UI Gallery · Core Palette",  sub: "880×560 · prism-v1.1 · 8 swatches" },
-          { img: IMAGES.converterDropdown, title: "Converter · Open Dropdown",  sub: "880×560 · real .sapp codec pkg" }
-        ];
+      if (portrait) {
+        const cw = W - 128;
+        const ch = Math.round(cw * (640 / 960));
+        const ax = 64, ay = 340;
+        const bx = 64, by = ay + ch + 96;
 
-        if (portrait) {
-          const cw = W - 120;
-          const ch = cw * (560 / 880);
-          cards.forEach((c, i) => {
-            const p = easeOutBack(progress(lt, 0.1 + i * 0.3, 0.75 + i * 0.3));
-            const cy = 260 + i * (ch + 60);
-            ctx.save();
-            ctx.globalAlpha = clamp(p, 0, 1);
-            drawImageCard(c.img, 60, cy, cw, ch, 10, TOKENS.borderStrong, "rgba(29,35,42,0.16)");
-            ctx.fillStyle = TOKENS.text;
-            ctx.font = `700 24px ${FONT_SANS}`;
-            ctx.textAlign = "left";
-            ctx.fillText(c.title, 60, cy + ch + 34);
-            ctx.fillStyle = TOKENS.text2;
-            ctx.font = `500 18px ${FONT_MONO}`;
-            ctx.textAlign = "right";
-            ctx.fillText(c.sub, 60 + cw, cy + ch + 34);
-            ctx.restore();
-          });
-        } else {
-          // 3 balanced cards side by side / staggered
-          const cw = 548;
-          const ch = cw * (560 / 880);
-          const positions = [
-            { x: 84,   y: 300 },
-            { x: 686,  y: 256 },
-            { x: 1288, y: 300 }
-          ];
-          cards.forEach((c, i) => {
-            const p = easeOutBack(progress(lt, 0.1 + i * 0.28, 0.72 + i * 0.28));
-            const pos = positions[i];
-            ctx.save();
-            ctx.translate(0, lerp(70, 0, p));
-            ctx.globalAlpha = clamp(p, 0, 1);
-            drawImageCard(c.img, pos.x, pos.y, cw, ch, 10, TOKENS.borderStrong, "rgba(29,35,42,0.18)");
-            drawBadge(pos.x, pos.y + ch + 18, c.title, {
-              font: `700 20px ${FONT_SANS}`,
-              fill: TOKENS.surface,
-              stroke: TOKENS.borderStrong,
-              color: TOKENS.text,
-              h: 40,
-              padX: 16
-            });
-            ctx.fillStyle = TOKENS.text2;
-            ctx.font = `600 16px ${FONT_MONO}`;
-            ctx.textAlign = "left";
-            ctx.fillText(c.sub, pos.x + 4, pos.y + ch + 82);
-            ctx.restore();
-          });
-        }
-      } else {
-        // 5B: Dual-Process Determinism Proof (ready.png / focus.png)
-        const lt2 = lt - 4.0;
-        const flipToFocus = lt2 > 2.45;
-        const activeImg = flipToFocus ? IMAGES.converterFocus : IMAGES.converterReady;
-        const stateName = flipToFocus ? "focus.png (DPI 96 real window)" : "ready.png (headless --dump-frame)";
-
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.fillStyle = TOKENS.success;
-        ctx.font = `700 ${portrait ? 22 : 20}px ${FONT_MONO}`;
-        ctx.fillText("OFFLINE DETERMINISTIC VISUAL REGRESSION", W / 2, portrait ? 132 : 114);
-        ctx.fillStyle = TOKENS.text;
-        ctx.font = `900 ${portrait ? 48 : 54}px ${FONT_SANS}`;
-        ctx.fillText("双进程离线渲染：逐字节 SHA-256 完全一致", W / 2, portrait ? 196 : 176);
-        ctx.restore();
-
-        const cw = portrait ? W - 120 : 790;
-        const ch = cw * (560 / 880);
-        const ax = portrait ? 60 : 120;
-        const ay = portrait ? 270 : 258;
-        const bx = portrait ? 60 : W - 120 - cw;
-        const by = portrait ? ay + ch + 110 : 258;
-
-        const stampText = flipToFocus
-          ? "✓ PNG SHA-256 MATCH · 5b919a72dd70dad9...0ff5711 · 2-CAPTURE IDENTICAL"
-          : "✓ BGRA8 SHA-256 MATCH · fff6a827f0aafa99...383c29a · BYTE-IDENTICAL";
-
-        drawImageCard(activeImg, ax, ay, cw, ch, 10, TOKENS.accent, "rgba(0,124,131,0.18)");
-        drawImageCard(activeImg, bx, by, cw, ch, 10, TOKENS.accent, "rgba(0,124,131,0.18)");
-
-        drawBadge(ax, ay - 44, "PROCESS A · " + stateName, {
-          font: `700 17px ${FONT_MONO}`,
-          fill: TOKENS.text,
-          color: "#FFFFFF",
-          h: 36,
-          padX: 14
+        drawScreenshotCard(activeImg, ax, ay, cw, ch, 14, PAL.terracotta, "rgba(27,34,43,0.16)");
+        drawScreenshotCard(activeImg, bx, by, cw, ch, 14, PAL.cobalt, "rgba(27,34,43,0.16)");
+        drawPill(ax, ay - 56, "第 1 次独立运行 · " + activeName, {
+          font: `700 22px ${FONT}`, fill: PAL.ink, color: "#FFFFFF", h: 44, padX: 20
         });
-        drawBadge(bx, by - 44, "PROCESS B · " + stateName, {
-          font: `700 17px ${FONT_MONO}`,
-          fill: TOKENS.text,
-          color: "#FFFFFF",
-          h: 36,
-          padX: 14
+        drawPill(bx, by - 56, "第 2 次独立运行 · " + activeName, {
+          font: `700 22px ${FONT}`, fill: PAL.ink, color: "#FFFFFF", h: 44, padX: 20
         });
+        drawScanlines([[ax, ay], [bx, by]], cw, ch, lt);
 
-        // Synchronized Teal Laser Scanline
-        const scanP = (lt2 * 0.65) % 1;
-        const syA = ay + scanP * ch;
-        const syB = by + scanP * ch;
-        [syA, syB].forEach((sy, idx) => {
-          const sx = idx === 0 ? ax : bx;
-          ctx.save();
-          const lg = ctx.createLinearGradient(0, sy - 22, 0, sy + 22);
-          lg.addColorStop(0, "rgba(24,183,176,0)");
-          lg.addColorStop(0.5, "rgba(24,183,176,0.45)");
-          lg.addColorStop(1, "rgba(24,183,176,0)");
-          ctx.fillStyle = lg;
-          ctx.fillRect(sx, sy - 22, cw, 44);
-          ctx.fillStyle = TOKENS.accentHi;
-          ctx.fillRect(sx, sy - 1.5, cw, 3);
-          ctx.restore();
-        });
-
-        // Match stamp badge
-        const stampP = easeOutBack(progress(lt2, 0.45, 0.95));
-        const stampY = portrait ? by + ch + 52 : ay + ch + 56;
-        ctx.save();
-        ctx.translate(W / 2, stampY);
-        ctx.scale(lerp(0.85, 1, stampP), lerp(0.85, 1, stampP));
-        drawBadge(0, 0, stampText, {
+        drawPill(W / 2, by + ch + 38, "✓ 画面逐像素完全一致", {
           align: "center",
-          font: `800 ${portrait ? 18 : 22}px ${FONT_MONO}`,
-          fill: TOKENS.success,
-          stroke: "#18593E",
+          font: `800 30px ${FONT}`,
+          fill: PAL.emerald,
+          stroke: "#15803D",
           color: "#FFFFFF",
-          h: 54,
-          padX: 28,
-          r: 10
+          h: 64,
+          padX: 38
+        });
+
+        const points = ["① 语法极简，AI 一看就懂", "② 报错清晰，自己能修错", "③ 结果可复现，自动做验收"];
+        points.forEach((pt, i) => {
+          drawPill(W / 2, by + ch + 132 + i * 68, pt, {
+            align: "center",
+            font: `700 25px ${FONT}`,
+            fill: PAL.surface,
+            stroke: PAL.borderStrong,
+            color: PAL.ink,
+            h: 52,
+            padX: 32
+          });
+        });
+      } else {
+        const cw = 804;
+        const ch = Math.round(cw * (640 / 960));
+        const gap = 96;
+        const ax = (W - cw * 2 - gap) / 2;
+        const bx = ax + cw + gap;
+        const ay = 304;
+
+        drawScreenshotCard(activeImg, ax, ay, cw, ch, 14, PAL.terracotta, "rgba(27,34,43,0.16)");
+        drawScreenshotCard(activeImg, bx, ay, cw, ch, 14, PAL.cobalt, "rgba(27,34,43,0.16)");
+
+        drawPill(ax, ay - 56, "第 1 次独立运行 · " + activeName, {
+          font: `700 21px ${FONT}`, fill: PAL.ink, color: "#FFFFFF", h: 42, padX: 20
+        });
+        drawPill(bx, ay - 56, "第 2 次独立运行 · " + activeName, {
+          font: `700 21px ${FONT}`, fill: PAL.ink, color: "#FFFFFF", h: 42, padX: 20
+        });
+
+        drawScanlines([[ax, ay], [bx, ay]], cw, ch, lt);
+
+        // 中央等号连接
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = PAL.emerald;
+        ctx.font = `900 54px ${FONT}`;
+        ctx.fillText("=", W / 2, ay + ch / 2);
+        ctx.restore();
+
+        // 一致印章
+        const sp = easeOutBack(progress(lt, 0.35, 0.85));
+        ctx.save();
+        ctx.translate(W / 2, ay + ch + 52);
+        ctx.scale(lerp(0.86, 1, sp), lerp(0.86, 1, sp));
+        drawPill(0, -32, "✓ 画面逐像素完全一致", {
+          align: "center",
+          font: `800 30px ${FONT}`,
+          fill: PAL.emerald,
+          stroke: "#15803D",
+          color: "#FFFFFF",
+          h: 64,
+          padX: 40
         });
         ctx.restore();
 
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.fillStyle = TOKENS.text2;
-        ctx.font = `600 ${portrait ? 20 : 21}px ${FONT_SANS}`;
-        ctx.fillText("让 AI 写原生桌面 UI，也能拥有客观、确定、可自动化回归的视觉验收信号", W / 2, stampY + 96);
-        ctx.restore();
+        // 底部 3 条清晰结论
+        const points = ["① 语法极简，AI 一看就懂", "② 报错清晰，自己能修错", "③ 结果可复现，自动做验收"];
+        ctx.font = `700 24px ${FONT}`;
+        const widths = points.map((p) => ctx.measureText(p).width + 52);
+        const pg = 26;
+        const total = widths.reduce((a, b) => a + b, 0) + pg * 2;
+        let rx = (W - total) / 2;
+        points.forEach((p, i) => {
+          drawPill(rx, H - 108, p, {
+            font: `700 24px ${FONT}`,
+            fill: PAL.surface,
+            stroke: i === 0 ? PAL.terracotta : i === 1 ? PAL.cobalt : PAL.emerald,
+            color: PAL.ink,
+            h: 54,
+            padX: 26
+          });
+          rx += widths[i] + pg;
+        });
       }
     }
 
+    function drawScanlines(origins, cw, ch, lt) {
+      const scanP = (lt * 0.6) % 1;
+      origins.forEach(([ox, oy], i) => {
+        const sy = oy + scanP * ch;
+        const col = i === 0 ? "249, 115, 22" : "37, 99, 235";
+        ctx.save();
+        const lg = ctx.createLinearGradient(0, sy - 24, 0, sy + 24);
+        lg.addColorStop(0, `rgba(${col}, 0)`);
+        lg.addColorStop(0.5, `rgba(${col}, 0.42)`);
+        lg.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = lg;
+        ctx.fillRect(ox + 2, sy - 24, cw - 4, 48);
+        ctx.fillStyle = i === 0 ? PAL.terracottaHi : PAL.cobaltHi;
+        ctx.fillRect(ox + 2, sy - 2, cw - 4, 4);
+        ctx.restore();
+      });
+    }
+
     // =========================================================================
-    // Scene 6: MANIM DATA VIZ · LIVE-MODEL EVAL (36.5 - 44.0s)
+    // 场景 6：真实实测（37.5 - 44.5s）— 大数字、大柱子、诚实公开冷启动短板
     // =========================================================================
     function renderScene6(W, H, t) {
       const portrait = H > W;
-      const lt = t - 36.5;
+      const lt = t - SCENES[5].start;
+      drawDarkBackdrop(W, H, 0.14, 0.14);
 
-      ctx.fillStyle = TOKENS.dark1;
-      ctx.fillRect(0, 0, W, H);
-      drawGrid(W, H, 56, "rgba(255,255,255,0.035)");
+      drawSceneHeader(
+        W, H,
+        "真实大模型评测 · 2,880 次调用",
+        "实测数据说话，不吹牛也不藏短板",
+        null,
+        true,
+        true
+      );
 
-      const pad = portrait ? 56 : 84;
-      // Header
-      ctx.save();
-      ctx.textAlign = "left";
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `700 ${portrait ? 20 : 19}px ${FONT_MONO}`;
-      ctx.fillText("AUTHORITATIVE LIVE-MODEL EVAL · STEP-0128 · deepseek-chat", pad, portrait ? 130 : 114);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${portrait ? 46 : 52}px ${FONT_SANS}`;
-      ctx.fillText("2,880 次真实大模型调用 · 总成本仅 $0.78", pad, portrait ? 190 : 174);
-      ctx.restore();
+      const bars = [
+        { label: "读懂 Sico 代码", val: 0.999, color: PAL.cobaltHi },
+        { label: "看报错自己修错", val: 0.994, color: PAL.emeraldHi },
+        { label: "零提示直接写新代码", val: 0.500, color: PAL.terracottaHi }
+      ];
 
-      // Big animated overall counter
-      const countP = easeOutCubic(progress(lt, 0.2, 2.0));
-      const overallVal = (0.9095 * countP).toFixed(4);
-      const countX = portrait ? pad : W - pad;
-      const countY = portrait ? 275 : 152;
-      ctx.save();
-      ctx.textAlign = portrait ? "left" : "right";
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `900 ${portrait ? 78 : 82}px ${FONT_MONO}`;
-      ctx.fillText(overallVal, countX, countY);
-      ctx.fillStyle = "#9FB1C3";
-      ctx.font = `600 18px ${FONT_MONO}`;
-      ctx.fillText("OVERALL SCORE · 2,245 / 2,880 PASS", countX, countY + 34);
-      ctx.restore();
-
-      // Chart Area
-      const chartX = pad + 56;
-      const chartY = portrait ? 410 : 280;
-      const chartW = W - pad * 2 - 72;
-      const chartH = portrait ? 920 : 540;
+      const chartX = portrait ? 130 : 210;
+      const chartW = W - chartX - (portrait ? 76 : 210);
+      const chartY = portrait ? 400 : 300;
+      const chartH = portrait ? 900 : 490;
       const axisBot = chartY + chartH;
 
-      // Y-axis gridlines & ticks
-      ctx.save();
+      // 横向参考线
       [0, 0.25, 0.5, 0.75, 1.0].forEach((tick) => {
         const y = axisBot - tick * chartH;
-        ctx.strokeStyle = tick === 0 ? "#4F6275" : "rgba(255,255,255,0.09)";
-        ctx.lineWidth = tick === 0 ? 2 : 1;
+        ctx.save();
+        ctx.strokeStyle = tick === 0 ? "#526377" : "rgba(255,255,255,0.10)";
+        ctx.lineWidth = tick === 0 ? 3 : 1.5;
         ctx.beginPath();
         ctx.moveTo(chartX, y);
         ctx.lineTo(chartX + chartW, y);
         ctx.stroke();
 
-        ctx.fillStyle = "#8FA3B8";
-        ctx.font = `600 17px ${FONT_MONO}`;
+        ctx.fillStyle = PAL.textMuted;
+        ctx.font = `600 ${portrait ? 22 : 21}px ${FONT}`;
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
-        ctx.fillText(`${Math.round(tick * 100)}%`, chartX - 16, y);
+        ctx.fillText(`${Math.round(tick * 100)}%`, chartX - 18, y);
+        ctx.restore();
       });
-      ctx.restore();
 
-      // Grouped bars: Understanding / Repair / Zero-Shot Generation
-      const groups = [
-        {
-          name: "UNDERSTANDING",
-          cn: "代码理解",
-          color: TOKENS.accentHi,
-          bars: [
-            { lbl: "A0", val: 1.000 },
-            { lbl: "B",  val: 1.000 },
-            { lbl: "C",  val: 0.999 }
-          ]
-        },
-        {
-          name: "REPAIR",
-          cn: "报错修复",
-          color: "#3BC18A",
-          bars: [
-            { lbl: "A0", val: 0.914 },
-            { lbl: "B",  val: 0.833 },
-            { lbl: "C",  val: 0.994 }
-          ]
-        },
-        {
-          name: "GENERATION",
-          cn: "零样本生成",
-          color: TOKENS.amber,
-          bars: [
-            { lbl: "A0", val: 0.400 },
-            { lbl: "B",  val: 0.500 },
-            { lbl: "C",  val: 0.300 }
-          ]
-        }
-      ];
+      const slotW = chartW / bars.length;
+      const barW = portrait ? 160 : 220;
 
-      const groupW = chartW / groups.length;
-      groups.forEach((g, gi) => {
-        const gStart = chartX + gi * groupW;
-        const barGap = portrait ? 16 : 24;
-        const barW = portrait ? 54 : 86;
-        const totalBarsW = g.bars.length * barW + (g.bars.length - 1) * barGap;
-        const firstBarX = gStart + (groupW - totalBarsW) / 2;
+      bars.forEach((b, i) => {
+        const anim = easeOutCubic(progress(lt, 0.25 + i * 0.45, 1.35 + i * 0.45));
+        const bh = b.val * chartH * anim;
+        const bx = chartX + i * slotW + (slotW - barW) / 2;
+        const by = axisBot - bh;
 
-        g.bars.forEach((b, bi) => {
-          const anim = easeOutCubic(progress(lt, 0.35 + gi * 0.45 + bi * 0.14, 1.35 + gi * 0.45 + bi * 0.14));
-          const bh = b.val * chartH * anim;
-          const bx = firstBarX + bi * (barW + barGap);
-          const by = axisBot - bh;
+        ctx.save();
+        roundRect(bx, by, barW, bh, 14);
+        ctx.fillStyle = b.color;
+        ctx.fill();
 
-          roundRect(bx, by, barW, bh, 6);
-          ctx.fillStyle = g.color;
-          ctx.fill();
-
-          // Value label on top
-          if (anim > 0.3) {
-            ctx.fillStyle = "#FFFFFF";
-            ctx.font = `700 ${portrait ? 16 : 19}px ${FONT_MONO}`;
-            ctx.textAlign = "center";
-            ctx.fillText(`${(b.val * 100).toFixed(1)}%`, bx + barW / 2, by - 14);
-          }
-
-          // Candidate label A0/B/C
-          ctx.fillStyle = "#9FB1C3";
-          ctx.font = `700 17px ${FONT_MONO}`;
+        if (anim > 0.2) {
           ctx.textAlign = "center";
-          ctx.fillText(b.lbl, bx + barW / 2, axisBot + 24);
-        });
+          ctx.textBaseline = "bottom";
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = `900 ${portrait ? 44 : 52}px ${FONT}`;
+          ctx.fillText(`${(b.val * 100).toFixed(1)}%`, bx + barW / 2, by - 16);
+        }
 
-        // Group title
-        ctx.fillStyle = g.color;
-        ctx.font = `800 ${portrait ? 21 : 22}px ${FONT_MONO}`;
         ctx.textAlign = "center";
-        ctx.fillText(g.name, gStart + groupW / 2, axisBot + 62);
-        ctx.fillStyle = "#D7E2EC";
-        ctx.font = `600 ${portrait ? 19 : 19}px ${FONT_SANS}`;
-        ctx.fillText(g.cn, gStart + groupW / 2, axisBot + 94);
+        ctx.textBaseline = "top";
+        ctx.fillStyle = "#E7EEF6";
+        ctx.font = `700 ${portrait ? 26 : 30}px ${FONT}`;
+        ctx.fillText(b.label, bx + barW / 2, axisBot + 24);
+        ctx.restore();
       });
 
-      // Honest callout above Generation bars
-      if (lt > 2.2) {
-        const cp = easeOutBack(progress(lt, 2.2, 2.8));
-        const gx = chartX + groupW * 2.5;
-        const gy = axisBot - chartH * 0.74;
+      // 第三根柱子上的诚实提示框
+      const cp = easeOutBack(progress(lt, 1.6, 2.2));
+      if (cp > 0.01) {
+        const lastCx = chartX + 2.5 * slotW;
+        const tipY = axisBot - chartH * 0.50 - (portrait ? 240 : 185);
+        const tw = portrait ? 410 : 420;
+        const th = portrait ? 116 : 96;
         ctx.save();
         ctx.globalAlpha = clamp(cp, 0, 1);
-        drawBadge(gx, gy, "HONEST COLD-START TAX", {
-          align: "center",
-          font: `800 ${portrait ? 15 : 17}px ${FONT_MONO}`,
-          fill: "rgba(217, 130, 43, 0.22)",
-          stroke: TOKENS.amber,
-          color: "#FFD59E",
-          h: 38,
-          padX: 16
-        });
-        ctx.fillStyle = "#D7E2EC";
-        ctx.font = `500 ${portrait ? 17 : 18}px ${FONT_SANS}`;
+        ctx.translate(clamp(lastCx, tw / 2 + 40, W - tw / 2 - 40), tipY);
+        roundRect(-tw / 2, -th / 2, tw, th, 14);
+        ctx.fillStyle = "rgba(38, 22, 16, 0.94)";
+        ctx.fill();
+        ctx.strokeStyle = PAL.terracottaHi;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
         ctx.textAlign = "center";
-        ctx.fillText("新语言诚实面对冷启动税", gx, gy + 58);
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#FED7AA";
+        ctx.font = `700 ${portrait ? 24 : 22}px ${FONT}`;
+        ctx.fillText("新语言冷启动阶段", 0, -20);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `600 ${portrait ? 22 : 20}px ${FONT}`;
+        ctx.fillText("正需要一起补齐文档与示例", 0, 20);
         ctx.restore();
       }
 
-      // Bottom tagline
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${portrait ? 28 : 30}px ${FONT_MONO}`;
-      ctx.fillText("MEASURED DATA. ZERO HYPE.", W / 2, H - (portrait ? 120 : 72));
-      ctx.restore();
+      drawPill(W / 2, H - (portrait ? 190 : 122), "实测成本仅 $0.78 · 坦诚公开现状，欢迎监督与共建", {
+        align: "center",
+        font: `700 ${portrait ? 25 : 26}px ${FONT}`,
+        fill: "rgba(22, 31, 43, 0.92)",
+        stroke: PAL.cobaltHi,
+        color: "#FFFFFF",
+        h: 58,
+        padX: 36
+      });
     }
 
     // =========================================================================
-    // Scene 7: MINIMALIST OUTRO + SPEC CARD (44.0 - 50.0s)
+    // 场景 7：开源招募（44.5 - 52.0s）
     // =========================================================================
     function renderScene7(W, H, t) {
       const portrait = H > W;
-      const lt = t - 44.0;
+      const lt = t - SCENES[6].start;
       const pulse = beatPulse(t);
-      const p = easeOutBack(progress(lt, 0.0, 0.9));
-
-      const bg = ctx.createRadialGradient(W / 2, H * 0.44, 40, W / 2, H * 0.48, Math.max(W, H) * 0.65);
-      bg.addColorStop(0, "#122B30");
-      bg.addColorStop(0.5, TOKENS.dark0);
-      bg.addColorStop(1, "#05070A");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      drawGrid(W, H, 72, "rgba(24, 183, 176, 0.045)");
+      drawDarkBackdrop(W, H, 0.18, 0.18);
 
       const cx = W / 2;
-      const cy = H * 0.44;
 
-      // Rotating faint geometry rings
+      // 顶部品牌区：官方 Sico Logo + 标题 + 啄木鸟吉祥物
+      const hp = easeOutBack(progress(lt, 0.0, 0.65));
       ctx.save();
-      ctx.translate(cx, cy - 30);
-      ctx.strokeStyle = `rgba(24, 183, 176, ${0.18 + pulse * 0.1})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, (portrait ? 260 : 280) + pulse * 14, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.08)";
-      ctx.beginPath();
-      ctx.arc(0, 0, portrait ? 340 : 380, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(lerp(0.88, 1.0, p), lerp(0.88, 1.0, p));
-
-      drawMiniPrism(0, portrait ? -206 : -184, portrait ? 78 : 70, pulse);
+      ctx.translate(cx, portrait ? 270 : 210);
+      ctx.scale(lerp(0.9, 1, hp), lerp(0.9, 1, hp));
+      if (portrait) {
+        drawLogoBadge(-74, -84, 112, 26, pulse);
+        drawMascotBadge(74, -84, 112, 26);
+      } else {
+        drawLogoBadge(-408, 18, 108, 24, pulse);
+        drawMascotBadge(408, 18, 114, 26);
+      }
 
       ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = `900 ${portrait ? 96 : 124}px ${FONT_SANS}`;
-      ctx.fillText("SICO × PRISM", 0, -24);
+      ctx.font = `900 ${portrait ? 78 : 74}px ${FONT}`;
+      ctx.fillText("Sico × Prism", 0, portrait ? 28 : 16);
 
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `600 ${portrait ? 40 : 42}px ${FONT_SANS}`;
-      ctx.fillText("Code in. Interface out.", 0, portrait ? 52 : 58);
+      ctx.fillStyle = PAL.terracottaHi;
+      ctx.font = `700 ${portrait ? 34 : 32}px ${FONT}`;
+      ctx.fillText("诚邀开源开发者，一起把这门语言做完整！", 0, portrait ? 104 : 88);
+      ctx.restore();
 
-      // Pill badges
-      const pills = ["Rust", "Wasm Component", "Direct2D", "Default-Deny", "Open Source"];
-      ctx.font = `700 ${portrait ? 18 : 19}px ${FONT_MONO}`;
+      const roles = [
+        { title: "编译器与自举", desc: "Rust 编译器前端、代码生成与语言自举", color: PAL.terracottaHi },
+        { title: "跨平台原生 UI", desc: "Direct2D 进阶特效、macOS / Linux 后端", color: PAL.cobaltHi },
+        { title: "标准库与生态包", desc: "数据处理、图像、网络与实用工具包", color: PAL.emeraldHi },
+        { title: "IDE 插件与文档", desc: "语法高亮、入门教程与更多示例应用", color: PAL.amberHi }
+      ];
+
       if (portrait) {
-        const rows = [pills.slice(0, 3), pills.slice(3)];
-        rows.forEach((row, ri) => {
-          const widths = row.map((txt) => ctx.measureText(txt).width + 36);
-          const total = widths.reduce((a, b) => a + b, 0) + (row.length - 1) * 16;
-          let rx = -total / 2;
-          row.forEach((txt, i) => {
-            drawBadge(rx, 132 + ri * 58, txt, {
-              font: `700 18px ${FONT_MONO}`,
-              fill: "rgba(19, 27, 36, 0.85)",
-              stroke: "rgba(24, 183, 176, 0.55)",
-              color: "#E6EDF3",
-              h: 42,
-              padX: 18,
-              r: 999
-            });
-            rx += widths[i] + 16;
-          });
+        const pad = 64;
+        const cw = W - pad * 2;
+        const ch = 220;
+        const gap = 28;
+        const startY = 470;
+        roles.forEach((r, i) => {
+          const p = easeOutBack(progress(lt, 0.35 + i * 0.25, 0.9 + i * 0.25));
+          drawRoleCard(pad, startY + i * (ch + gap), cw, ch, r, p, true);
         });
       } else {
-        const widths = pills.map((txt) => ctx.measureText(txt).width + 38);
-        const total = widths.reduce((a, b) => a + b, 0) + (pills.length - 1) * 16;
-        let rx = -total / 2;
-        pills.forEach((txt, i) => {
-          drawBadge(rx, 126, txt, {
-            font: `700 19px ${FONT_MONO}`,
-            fill: "rgba(19, 27, 36, 0.85)",
-            stroke: "rgba(24, 183, 176, 0.55)",
-            color: "#E6EDF3",
-            h: 44,
-            padX: 19,
-            r: 999
-          });
-          rx += widths[i] + 16;
+        const padX = 130;
+        const gapX = 44;
+        const gapY = 34;
+        const cw = (W - padX * 2 - gapX) / 2;
+        const ch = 196;
+        const startY = 382;
+        roles.forEach((r, i) => {
+          const p = easeOutBack(progress(lt, 0.35 + i * 0.25, 0.9 + i * 0.25));
+          const x = padX + (i % 2) * (cw + gapX);
+          const y = startY + Math.floor(i / 2) * (ch + gapY);
+          drawRoleCard(x, y, cw, ch, r, p, false);
         });
+      }
+
+      // 底部醒目仓库地址 CTA
+      const cp = easeOutCubic(progress(lt, 1.1, 1.7));
+      const ctaW = portrait ? W - 112 : 1220;
+      const ctaH = portrait ? 132 : 98;
+      const ctaX = (W - ctaW) / 2;
+      const ctaY = H - (portrait ? 260 : 180);
+
+      ctx.save();
+      ctx.globalAlpha = cp;
+      roundRect(ctaX, ctaY, ctaW, ctaH, 20);
+      ctx.fillStyle = "rgba(19, 26, 35, 0.96)";
+      ctx.fill();
+      const grad = ctx.createLinearGradient(ctaX, ctaY, ctaX + ctaW, ctaY);
+      grad.addColorStop(0, PAL.terracottaHi);
+      grad.addColorStop(1, PAL.cobaltHi);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (portrait) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 32px ${FONT}`;
+        ctx.fillText("github.com/ImmortalWing/sico", W / 2, ctaY + 46);
+        ctx.fillStyle = PAL.cobaltHi;
+        ctx.font = `700 26px ${FONT}`;
+        ctx.fillText("欢迎 Star / 提 Issue / 提 PR", W / 2, ctaY + 92);
+      } else {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 32px ${FONT}`;
+        ctx.fillText("开源仓库：github.com/ImmortalWing/sico   ·   欢迎 Star / 提 Issue / 提 PR", W / 2, ctaY + ctaH / 2 + 1);
       }
       ctx.restore();
 
-      // Footer credit
       ctx.save();
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(215, 226, 236, 0.72)";
-      ctx.font = `500 ${portrait ? 18 : 20}px ${FONT_MONO}`;
-      ctx.fillText("100% Pure Code Animation (HTML5 Canvas2D + Web Audio 124 BPM)", cx, H - 104);
-      ctx.fillStyle = TOKENS.accentHi;
-      ctx.font = `600 ${portrait ? 17 : 18}px ${FONT_MONO}`;
-      ctx.fillText("Real Prism v1.1 Evidence · Zero External Video Models", cx, H - 66);
+      ctx.fillStyle = PAL.textMuted;
+      ctx.font = `500 ${portrait ? 22 : 20}px ${FONT}`;
+      ctx.fillText("本短片由纯代码实时渲染 · 所有界面截图与数据均来自真实运行结果", W / 2, H - (portrait ? 82 : 52));
+      ctx.restore();
+    }
+
+    function drawRoleCard(x, y, w, h, r, p, portrait) {
+      if (p <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(p, 0, 1);
+      ctx.translate(0, lerp(30, 0, clamp(p, 0, 1)));
+
+      roundRect(x, y, w, h, 18);
+      ctx.fillStyle = "rgba(22, 31, 43, 0.92)";
+      ctx.fill();
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // 顶部圆点装饰
+      ctx.beginPath();
+      ctx.arc(x + 48, y + (portrait ? 74 : 66), 12, 0, Math.PI * 2);
+      ctx.fillStyle = r.color;
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `800 ${portrait ? 38 : 36}px ${FONT}`;
+      ctx.fillText(r.title, x + 78, y + (portrait ? 74 : 66));
+
+      ctx.fillStyle = "#D6E0EC";
+      ctx.font = `500 ${portrait ? 28 : 25}px ${FONT}`;
+      ctx.fillText(r.desc, x + 42, y + (portrait ? 148 : 134));
       ctx.restore();
     }
 
     // =========================================================================
-    // Main Frame Renderer
+    // 主渲染循环
     // =========================================================================
     function renderFrame(t) {
       t = clamp(t, 0, DURATION);
@@ -1795,24 +1647,22 @@
       else renderScene7(W, H, t);
       ctx.restore();
 
-      // Brief cross-cut flash on scene boundaries
       const distStart = t - sc.start;
       if (sc.id > 1 && distStart >= 0 && distStart < 0.16) {
-        const a = (1 - distStart / 0.16) * 0.45;
-        ctx.fillStyle = sc.dark ? `rgba(24,183,176,${a})` : `rgba(255,255,255,${a})`;
+        const a = (1 - distStart / 0.16) * 0.35;
+        ctx.fillStyle = sc.dark ? `rgba(249, 115, 22, ${a})` : `rgba(255, 255, 255, ${a})`;
         ctx.fillRect(0, 0, W, H);
       }
 
       drawChrome(W, H, t, sc);
 
-      // Update UI controls
       scrubber.value = t.toFixed(2);
-      timeLabel.textContent = `${t.toFixed(1).padStart(4, "0")} / ${DURATION.toFixed(1)}s`;
+      timeLabel.textContent = `${t.toFixed(1).padStart(4, "0")} / ${DURATION.toFixed(1)} 秒`;
       sceneBtns.forEach((b, i) => b.classList.toggle("active", SCENES[i].id === sc.id));
     }
 
     // =========================================================================
-    // Procedural 124 BPM Web Audio Engine (No external audio files)
+    // 程序化 124 BPM 背景音轨（Web Audio，无需外部音频文件）
     // =========================================================================
     let audioCtx = null;
     let masterGain = null;
@@ -1826,23 +1676,22 @@
       if (!AC) return;
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = muted ? 0 : 0.42;
+      masterGain.gain.value = muted ? 0 : 0.40;
       streamDest = audioCtx.createMediaStreamDestination();
       masterGain.connect(audioCtx.destination);
       masterGain.connect(streamDest);
 
-      // Short noise buffer for hi-hat & snare
       const len = Math.floor(audioCtx.sampleRate * 0.25);
       noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
 
-    function playKick(when, amp = 0.85) {
+    function playKick(when, amp = 0.80) {
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(145, when);
+      osc.frequency.setValueAtTime(140, when);
       osc.frequency.exponentialRampToValueAtTime(42, when + 0.14);
       g.gain.setValueAtTime(amp, when);
       g.gain.exponentialRampToValueAtTime(0.001, when + 0.24);
@@ -1850,7 +1699,7 @@
       osc.start(when); osc.stop(when + 0.25);
     }
 
-    function playHat(when, amp = 0.16) {
+    function playHat(when, amp = 0.14) {
       if (!noiseBuffer) return;
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuffer;
@@ -1864,7 +1713,7 @@
       src.start(when); src.stop(when + 0.06);
     }
 
-    function playSnare(when, amp = 0.28) {
+    function playSnare(when, amp = 0.24) {
       if (!noiseBuffer) return;
       const src = audioCtx.createBufferSource();
       src.buffer = noiseBuffer;
@@ -1894,9 +1743,8 @@
       osc.start(when); osc.stop(when + dur + 0.02);
     }
 
-    // D-minor / F-major pentatonic frequencies
     const ARP_NOTES = [293.66, 349.23, 440.00, 523.25, 587.33, 440.00, 392.00, 349.23];
-    const BASS_ROOTS = [73.42, 73.42, 87.31, 65.41]; // D2, D2, F2, C2
+    const BASS_ROOTS = [73.42, 73.42, 87.31, 65.41];
 
     function scheduleBeatForTime(t) {
       if (!audioCtx || !playing) return;
@@ -1909,35 +1757,29 @@
       const stepInBar = bi % 4;
       const bar = Math.floor(bi / 4);
 
-      // Kick on 1 & 3 (or 4-on-floor during high energy scenes 4-5)
       if (stepInBar === 0 || stepInBar === 2 || (sc.id >= 4 && sc.id <= 5)) {
-        playKick(now, sc.id === 7 ? 0.5 : 0.78);
+        playKick(now, sc.id === 7 ? 0.5 : 0.72);
       }
-      // Snare on 2 & 4 except outro
       if ((stepInBar === 1 || stepInBar === 3) && sc.id >= 2 && sc.id <= 6) {
-        playSnare(now, sc.id === 3 ? 0.34 : 0.24);
+        playSnare(now, sc.id === 3 ? 0.30 : 0.22);
       }
-      // Hi-hats on 8ths
-      playHat(now, sc.id === 7 ? 0.08 : 0.14);
-      playHat(now + BEAT_SEC / 2, sc.id === 7 ? 0.05 : 0.10);
+      playHat(now, sc.id === 7 ? 0.08 : 0.13);
+      playHat(now + BEAT_SEC / 2, sc.id === 7 ? 0.05 : 0.09);
 
-      // Bass pulse
       const bassFreq = BASS_ROOTS[bar % BASS_ROOTS.length];
-      playSynth(now, bassFreq, BEAT_SEC * 0.85, sc.id === 3 ? 0.34 : 0.26, "sawtooth", sc.id === 3 ? 520 : 380);
+      playSynth(now, bassFreq, BEAT_SEC * 0.85, sc.id === 3 ? 0.30 : 0.22, "sawtooth", sc.id === 3 ? 520 : 380);
 
-      // Scene-adaptive Arpeggio
       if (sc.id === 7 && stepInBar === 0) {
-        // Warm resolving chord
         [293.66, 349.23, 440.00, 587.33].forEach((f) => playSynth(now, f, 1.8, 0.12, "triangle", 1600));
       } else {
         const note = ARP_NOTES[bi % ARP_NOTES.length];
         const oct = (sc.id === 4 || sc.id === 5) ? 2 : 1;
-        playSynth(now, note * oct, BEAT_SEC * 0.42, 0.13, "triangle", sc.id >= 4 ? 2600 : 1400);
+        playSynth(now, note * oct, BEAT_SEC * 0.42, 0.12, "triangle", sc.id >= 4 ? 2500 : 1400);
       }
     }
 
     // =========================================================================
-    // Playback Loop & Controls
+    // 播放控制与导出视频
     // =========================================================================
     function tick(now) {
       if (!playing) return;
@@ -1987,7 +1829,7 @@
     btnRestart.addEventListener("click", () => { seekTo(0); play(); });
     btnMute.addEventListener("click", () => {
       muted = !muted;
-      if (masterGain) masterGain.gain.value = muted ? 0 : 0.42;
+      if (masterGain) masterGain.gain.value = muted ? 0 : 0.40;
       btnMute.textContent = muted ? "🔇 音效: 关" : "🔊 音效: 开";
     });
     btnRatio.addEventListener("click", () => {
@@ -1997,9 +1839,6 @@
       seekTo(parseFloat(scrubber.value) || 0);
     });
 
-    // =========================================================================
-    // One-Click Export (WebM 1080p60 + Web Audio)
-    // =========================================================================
     let recorder = null;
     let recChunks = [];
 
@@ -2017,7 +1856,7 @@
 
     function startExport() {
       if (!window.MediaRecorder || !canvas.captureStream) {
-        alert("当前浏览器不支持 MediaRecorder 导出，请使用新版 Edge / Chrome。");
+        alert("当前浏览器不支持导出视频，请使用新版 Edge 或 Chrome。");
         return;
       }
       initAudio();
@@ -2030,14 +1869,17 @@
 
       const mime = pickMimeType();
       recChunks = [];
-      recorder = new MediaRecorder(combined, mime ? { mimeType: mime, videoBitsPerSecond: 12000000 } : { videoBitsPerSecond: 12000000 });
+      recorder = new MediaRecorder(
+        combined,
+        mime ? { mimeType: mime, videoBitsPerSecond: 12000000 } : { videoBitsPerSecond: 12000000 }
+      );
       recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
       recorder.onstop = () => {
         const blob = new Blob(recChunks, { type: mime || "video/webm" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `sico-prism-mv-${ratio}.webm`;
+        a.download = `sico-open-source-mv-${ratio}.webm`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -2052,7 +1894,7 @@
       recBadge.classList.add("visible");
       const badgeTimer = setInterval(() => {
         if (!isRecording) { clearInterval(badgeTimer); return; }
-        recBadge.textContent = `● REC ${currentTime.toFixed(1)}s / ${DURATION.toFixed(1)}s`;
+        recBadge.textContent = `● 录制中 ${currentTime.toFixed(1)} / ${DURATION.toFixed(1)} 秒`;
       }, 150);
 
       seekTo(0);
@@ -2071,16 +1913,12 @@
       else startExport();
     });
 
-    // Keyboard shortcuts
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space") { e.preventDefault(); if (playing) pause(); else play(); }
       else if (e.code === "ArrowLeft") seekTo(currentTime - 2);
       else if (e.code === "ArrowRight") seekTo(currentTime + 2);
     });
 
-    // =========================================================================
-    // Boot
-    // =========================================================================
     loadAssets().then(() => {
       applyRatio(initialRatio);
       renderFrame(currentTime);

@@ -31,6 +31,11 @@ enum ui_event:
   case select(handle: U64, index: U64)
   case closed
   case focus(id: U64)
+  case text_change(text: Text)
+  case text_submit(text: Text)
+  case toggle(id: U64)
+  case slider_change(value: I64)
+  case tab_change(index: U64)
 end enum
 
 function fail(message: Text) returns Result[ScriptOutput, ScriptError]:
@@ -197,149 +202,447 @@ function build_palette_banner() returns Bytes:
   return acc
 end function
 
-/// Sico Prism UI Gallery v2 (built on sico:script/ui@2.0.0).
-///
-/// 5 Tabs matching `apps/gallery/V2-PLAN.md` §3:
-/// - Tab 0: 总览 (Overview — brand card + quick interactive card)
-/// - Tab 1: 控件 (Controls — primary/secondary/disabled + dropdown/checkbox/toggle/input/slider)
-/// - Tab 2: 布局 (Layout — bounded Scroll viewport + spacing/radius/height cards)
-/// - Tab 3: 反馈 (Feedback — 0/40/100 progress + semantic status + image preview banner)
-/// - Tab 4: 令牌 (Tokens — prism-v2 Terracotta/Cobalt + Mica/Prism/Glass specs)
+function set_role(handle: U64, role: U64) returns Bool:
+  match sico.ui.set_text_role(handle, role):
+    case ok(_):
+      return true
+    case error(_):
+      return false
+  end match
+end function
+
+function make_text(parent: U64, content: Text, role: U64) returns U64:
+  match sico.ui.text(parent, content):
+    case ok(h):
+      let _r = set_role(h, role)
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function make_badge(parent: U64, label: Text, tone: U64) returns U64:
+  match sico.ui.badge(parent, label, tone):
+    case ok(h):
+      return h
+    case error(_):
+      return U64.literal(0)
+  end match
+end function
+
+function theme_name_for(accent_idx: U64, mat_idx: U64) returns Text:
+  if U64.equal(accent_idx, U64.literal(1)):
+    if U64.equal(mat_idx, U64.literal(1)):
+      return "cobalt-prism"
+    end if
+    if U64.equal(mat_idx, U64.literal(2)):
+      return "cobalt-glass"
+    end if
+    return "cobalt-mica"
+  end if
+  if U64.equal(mat_idx, U64.literal(1)):
+    return "terracotta-prism"
+  end if
+  if U64.equal(mat_idx, U64.literal(2)):
+    return "terracotta-glass"
+  end if
+  return "terracotta-mica"
+end function
+
+function build_tab_controls(tabs: U64) returns Result[Bool, Text]:
+  match sico.ui.column(tabs):
+    case ok(tab_controls):
+      let _lbl1 = sico.ui.set_text(tab_controls, "基础")
+      match sico.ui.card(tab_controls):
+        case ok(type_card):
+          let _tct = make_text(type_card, "TextRole 五级字阶 · Badge 五语义色", U64.literal(2))
+          let _tcd = sico.ui.divider(type_card)
+          match sico.ui.row(type_card):
+            case ok(b_row):
+              let _bg0 = make_badge(b_row, "中性", U64.literal(0))
+              let _bg1 = make_badge(b_row, "强调", U64.literal(1))
+              let _bg2 = make_badge(b_row, "成功", U64.literal(2))
+              let _bg3 = make_badge(b_row, "警告", U64.literal(3))
+              let _bg4 = make_badge(b_row, "错误", U64.literal(4))
+            case error(name):
+              return error(name)
+          end match
+          match sico.ui.row(type_card):
+            case ok(r_row1):
+              let _tr1 = make_text(r_row1, "Title 24px", U64.literal(1))
+              let _tr_sp1 = sico.ui.spacer(r_row1, I64.literal(12))
+              let _tr2 = make_text(r_row1, "Subtitle 18px", U64.literal(2))
+              let _tr_sp2 = sico.ui.spacer(r_row1, I64.literal(12))
+              let _tr0 = make_text(r_row1, "Body 14px", U64.literal(0))
+            case error(name):
+              return error(name)
+          end match
+          match sico.ui.row(type_card):
+            case ok(r_row2):
+              let _tr3 = make_text(r_row2, "Caption 12px · 辅助说明", U64.literal(3))
+              let _tr_sp3 = sico.ui.spacer(r_row2, I64.literal(12))
+              let _tr4 = make_text(r_row2, "Code 13px Consolas", U64.literal(4))
+            case error(name):
+              return error(name)
+          end match
+        case error(name):
+          return error(name)
+      end match
+      match sico.ui.card(tab_controls):
+        case ok(ci_card):
+          let _cit = make_text(ci_card, "录入与选择控件（含垂直分割线）", U64.literal(2))
+          let _cid = sico.ui.divider(ci_card)
+          match sico.ui.row(ci_card):
+            case ok(btn_row):
+              let _b_pri = sico.ui.button_role(btn_row, "主按钮", ui_role.primary)
+              let _b_sec = sico.ui.button_role(btn_row, "次按钮", ui_role.secondary)
+              match sico.ui.button_role(btn_row, "禁用", ui_role.secondary):
+                case ok(b_dis):
+                  let _ed = sico.ui.set_enabled(b_dis, false)
+                case error(name):
+                  return error(name)
+              end match
+              let _vd1 = sico.ui.divider(btn_row)
+              match sico.ui.dropdown(btn_row, sico.text.split_lines("Mica 云母\nPrism 棱镜\nGlass 磨玻璃")):
+                case ok(dd1):
+                  let _ddt = sico.ui.set_text(dd1, "Mica 云母")
+                  let _dds = sico.ui.set_selected(dd1, U64.literal(0))
+                case error(name):
+                  return error(name)
+              end match
+            case error(name):
+              return error(name)
+          end match
+          match sico.ui.row(ci_card):
+            case ok(sel_row):
+              match sico.ui.checkbox(sel_row, "最小权限"):
+                case ok(chk1):
+                  let _schk1 = sico.ui.set_checked(chk1, true)
+                case error(name):
+                  return error(name)
+              end match
+              match sico.ui.toggle(sel_row, "强边界"):
+                case ok(tog1):
+                  let _stog1 = sico.ui.set_checked(tog1, true)
+                case error(name):
+                  return error(name)
+              end match
+              let _ssp_c = sico.ui.spacer(sel_row, I64.literal(10))
+              let _vd2 = sico.ui.divider(sel_row)
+              let _rg_demo = sico.ui.radio_group(sel_row, sico.text.split_lines("A\nB\nC"))
+            case error(name):
+              return error(name)
+          end match
+          let _ti1 = sico.ui.text_input(ci_card, "搜索或输入中文 UTF-8...")
+          let _sl1 = sico.ui.slider(ci_card, I64.literal(0), I64.literal(10), I64.literal(7))
+        case error(name):
+          return error(name)
+      end match
+      return ok(true)
+    case error(name):
+      return error(name)
+  end match
+end function
+
+function build_tab_advanced(tabs: U64) returns Result[Bool, Text]:
+  match sico.ui.column(tabs):
+    case ok(tab_adv):
+      let _lbl2 = sico.ui.set_text(tab_adv, "高级")
+      match sico.ui.card(tab_adv):
+        case ok(mc):
+          match sico.ui.row(mc):
+            case ok(mc_top):
+              let _mct = make_text(mc_top, "MetricCard · 对标 Antd 5.x 基础控件", U64.literal(3))
+              let _mc_sp = sico.ui.spacer(mc_top, I64.literal(12))
+              let _mcb = make_badge(mc_top, "侧栏已就绪", U64.literal(2))
+            case error(name):
+              return error(name)
+          end match
+          let _mcv = make_text(mc, "37 原语 · Split + NavList + 垂直 Divider", U64.literal(2))
+          match sico.ui.progress(mc):
+            case ok(mcp):
+              let _mcpv = sico.ui.set_progress(mcp, U64.literal(100), U64.literal(100))
+            case error(name):
+              return error(name)
+          end match
+        case error(name):
+          return error(name)
+      end match
+      match sico.ui.card(tab_adv):
+        case ok(ab):
+          let _abt = make_text(ab, "AlertBanner · 语义状态横幅", U64.literal(2))
+          let _abd = sico.ui.divider(ab)
+          match sico.ui.row(ab):
+            case ok(ab1):
+              let _ab1b = make_badge(ab1, "成功", U64.literal(2))
+              let _ab1t = make_text(ab1, "双进程 BGRA8 摘要逐字节一致", U64.literal(0))
+            case error(name):
+              return error(name)
+          end match
+          match sico.ui.row(ab):
+            case ok(ab2):
+              let _ab2b = make_badge(ab2, "警告", U64.literal(3))
+              let _ab2t = make_text(ab2, "Glass 启用 16px 模糊与弹簧微回弹", U64.literal(0))
+            case error(name):
+              return error(name)
+          end match
+          match sico.ui.row(ab):
+            case ok(ab3):
+              let _ab3b = make_badge(ab3, "错误", U64.literal(4))
+              let _ab3t = make_text(ab3, "无 script.ui 权限默认拒绝 (exit=121)", U64.literal(0))
+            case error(name):
+              return error(name)
+          end match
+        case error(name):
+          return error(name)
+      end match
+      match sico.ui.card(tab_adv):
+        case ok(sr):
+          match sico.ui.row(sr):
+            case ok(sr_row):
+              let _srt = make_text(sr_row, "SettingRow · 纯离线确定性", U64.literal(2))
+              let _sr_sp = sico.ui.spacer(sr_row, I64.literal(16))
+              match sico.ui.toggle(sr_row, "已开启"):
+                case ok(sr_tog):
+                  let _srtv = sico.ui.set_checked(sr_tog, true)
+                case error(name):
+                  return error(name)
+              end match
+            case error(name):
+              return error(name)
+          end match
+        case error(name):
+          return error(name)
+      end match
+      return ok(true)
+    case error(name):
+      return error(name)
+  end match
+end function
+
+function build_tab_layout(tabs: U64) returns Result[Bool, Text]:
+  match sico.ui.column(tabs):
+    case ok(tab_layout):
+      let _lbl3 = sico.ui.set_text(tab_layout, "布局")
+      match sico.ui.card(tab_layout):
+        case ok(lwrap):
+          let _lwt = make_text(lwrap, "Scroll 视口裁剪 · 垂直分割线 · Spacer", U64.literal(2))
+          let _lwd = sico.ui.divider(lwrap)
+          match sico.ui.scroll(lwrap, I64.literal(640), I64.literal(150)):
+            case ok(sc):
+              let _so = sico.ui.set_scroll_offset(sc, U64.literal(0), U64.literal(0))
+              let _l1 = make_text(sc, "Split(200px) 双栏侧边栏 + NavList 垂直菜单", U64.literal(0))
+              let _l2 = make_text(sc, "圆角：Mica 6/10 · Prism 3/4 · Glass 16/18", U64.literal(0))
+              match sico.ui.row(sc):
+                case ok(lrow):
+                  let _lr1 = sico.ui.button_role(lrow, "左区", ui_role.secondary)
+                  let _lvd1 = sico.ui.divider(lrow)
+                  let _lr2 = sico.ui.button_role(lrow, "中区", ui_role.secondary)
+                  let _lsp1 = sico.ui.spacer(lrow, I64.literal(16))
+                  let _lr3 = sico.ui.button_role(lrow, "右区（主）", ui_role.primary)
+                case error(name):
+                  return error(name)
+              end match
+              let _l3 = make_text(sc, "超出视口由 Direct2D PushAxisAlignedClip 精确裁剪。", U64.literal(3))
+            case error(name):
+              return error(name)
+          end match
+        case error(name):
+          return error(name)
+      end match
+      match sico.ui.card(tab_layout):
+        case ok(mcard):
+          let _mt = make_text(mcard, "MediaPreviewCard · BGRA8 色带基准", U64.literal(2))
+          let _md = sico.ui.divider(mcard)
+          match sico.ui.image_preview(mcard, U64.literal(320), U64.literal(96)):
+            case ok(img):
+              let _di = sico.ui.draw_image(img, U64.literal(24), U64.literal(12), build_palette_banner())
+            case error(name):
+              return error(name)
+          end match
+          let _mc_cap = make_text(mcard, "陶土橘 #C2410C · 钴蓝 #2563EB · 石墨 / 绿 / 琥珀 / 红", U64.literal(3))
+        case error(name):
+          return error(name)
+      end match
+      return ok(true)
+    case error(name):
+      return error(name)
+  end match
+end function
+
+function build_tab_tokens(tabs: U64) returns Result[Bool, Text]:
+  match sico.ui.column(tabs):
+    case ok(tab_tokens):
+      let _lbl4 = sico.ui.set_text(tab_tokens, "令牌")
+      match sico.ui.card(tab_tokens):
+        case ok(tcard):
+          let _t1 = make_text(tcard, "prism-v2 三材质造型与动效物理", U64.literal(2))
+          let _td1 = sico.ui.divider(tcard)
+          let _t2 = make_text(tcard, "mica  : r=6/10  MicaCalm    140ms quartic  底承重边/圆头短杠", U64.literal(4))
+          let _t3 = make_text(tcard, "prism : r=3/4   PrismSnap    75ms quintic  菱形/矩形开关/刻度", U64.literal(4))
+          let _t4 = make_text(tcard, "glass : r=16/18 GlassSpring 220ms spring   胶囊/圆勾/16px模糊", U64.literal(4))
+          let _td2 = sico.ui.divider(tcard)
+          let _t5 = make_text(tcard, "terracotta : #C2410C (AA 5.18:1)", U64.literal(4))
+          let _t6 = make_text(tcard, "cobalt     : #2563EB (AA 5.17:1)", U64.literal(4))
+          let _td3 = sico.ui.divider(tcard)
+          let _t7 = make_text(tcard, "prism-v1.1 16 色与 16 组对比度保持严格冻结。", U64.literal(3))
+        case error(name):
+          return error(name)
+      end match
+      return ok(true)
+    case error(name):
+      return error(name)
+  end match
+end function
+
+/// Sico Prism UI Gallery v2 — AppShell (Split + NavList) + 3-Material Showcase.
 function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
   let start_tab = initial_tab(input.arguments)
-  match sico.ui.window("Sico Prism — UI Gallery v2 (ui@2.0.0)", I64.literal(960), I64.literal(640)):
+  match sico.ui.window("Sico Prism — 设计系统与组件库", I64.literal(960), I64.literal(640)):
     case ok(window):
-      match sico.ui.column(window):
-        case ok(root):
-          let _title = sico.ui.text(root, "Sico Prism · UI Gallery v2  [ui@2.0.0 | prism-v2-draft]")
-          let _sub = sico.ui.text(root, "双主色：陶土橘 #C2410C · 钴蓝 #2563EB  |  三材质：云母 Mica · 棱镜 Prism · 磨玻璃 Glass（不透明降级）")
-          let _top_div = sico.ui.divider(root)
-          match sico.ui.tabs(root):
-            case ok(tabs):
-              // ---- Tab 0: 总览 ----
-              match sico.ui.column(tabs):
-                case ok(tab_overview):
-                  let _lbl0 = sico.ui.set_text(tab_overview, "总览")
-                  match sico.ui.card(tab_overview):
-                    case ok(hero):
-                      let _h1 = sico.ui.text(hero, "总览 · 原生 Direct2D 确定性组件陈列")
-                      let _h2 = sico.ui.text(hero, "零 JS / 零 WebView2 · Wasm Component 能力沙箱 · 默认拒绝权限（无 --grant-ui 拒绝 exit=121）")
-                      let _hdiv = sico.ui.divider(hero)
-                      let _hchk = sico.ui.checkbox(hero, "仅使用纯离线确定性渲染（不读系统主题 / 壁纸 / 时钟）")
-                      let _htog = sico.ui.toggle(hero, "启用交互动效（降低动效模式下自动退化）")
-                      match sico.ui.row(hero):
-                        case ok(hrow):
-                          let _hbtn1 = sico.ui.button_role(hrow, "打开快速体验", ui_role.primary)
-                          let _hbtn2 = sico.ui.button_role(hrow, "查看文档", ui_role.secondary)
-                        case error(name):
-                          return fail(name)
-                      end match
-                      match sico.ui.progress(hero):
-                        case ok(prog0):
-                          let _sp0 = sico.ui.set_progress(prog0, U64.literal(40), U64.literal(100))
-                        case error(name):
-                          return fail(name)
-                      end match
-                    case error(name):
-                      return fail(name)
-                  end match
-                  match sico.ui.card(tab_overview):
-                    case ok(quick):
-                      let _q1 = sico.ui.text(quick, "快速范围与输入")
-                      match sico.ui.slider(quick, I64.literal(0), I64.literal(100), I64.literal(65)):
-                        case ok(sl0):
-                          let _sv0 = sico.ui.set_value(sl0, I64.literal(65))
-                          let _ti0 = sico.ui.text_input(quick, "搜索组件或输入中文测试 UTF-8...")
-                        case error(name):
-                          return fail(name)
-                      end match
-                    case error(name):
-                      return fail(name)
-                  end match
+      match sico.ui.split(window, I64.literal(200)):
+        case ok(shell):
+          let nav_id = U64.literal(0)
+          // ---- Left Sidebar (AppShell Sider) ----
+          match sico.ui.card(shell):
+            case ok(sidebar):
+              match sico.ui.row(sidebar):
+                case ok(brand_row):
+                  let _bt = make_text(brand_row, "Prism", U64.literal(2))
+                  let _bb = make_badge(brand_row, "v2", U64.literal(1))
                 case error(name):
                   return fail(name)
               end match
-
-              // ---- Tab 1: 控件 ----
-              match sico.ui.column(tabs):
-                case ok(tab_controls):
-                  let _lbl1 = sico.ui.set_text(tab_controls, "控件")
-                  match sico.ui.card(tab_controls):
-                    case ok(cb_card):
-                      let _cbt = sico.ui.text(cb_card, "按钮层级 · primary / secondary / disabled")
-                      let _cbd = sico.ui.divider(cb_card)
-                      match sico.ui.row(cb_card):
-                        case ok(btn_row):
-                          let _b_pri = sico.ui.button_role(btn_row, "主按钮 Primary", ui_role.primary)
-                          let _b_sec = sico.ui.button_role(btn_row, "次按钮 Secondary", ui_role.secondary)
-                          match sico.ui.button_role(btn_row, "禁用态 Disabled", ui_role.secondary):
-                            case ok(b_dis):
-                              let _ed = sico.ui.set_enabled(b_dis, false)
-                            case error(name):
-                              return fail(name)
-                          end match
-                        case error(name):
-                          return fail(name)
-                      end match
-                    case error(name):
-                      return fail(name)
-                  end match
-                  match sico.ui.card(tab_controls):
-                    case ok(ci_card):
-                      let _cit = sico.ui.text(ci_card, "选择与输入 · Dropdown / Checkbox / Toggle / TextInput / Slider")
-                      let _cid = sico.ui.divider(ci_card)
-                      match sico.ui.dropdown(ci_card, sico.text.split_lines("Terracotta · Mica\nCobalt · Prism\nPrism v1.1")):
-                        case ok(dd1):
-                          let _ddt = sico.ui.set_text(dd1, "Terracotta · Mica")
-                        case error(name):
-                          return fail(name)
-                      end match
-                      let _chk1 = sico.ui.checkbox(ci_card, "同意权限最小化原则（默认拒绝）")
-                      let _tog1 = sico.ui.toggle(ci_card, "高对比度强边界（>= 3.0:1）")
-                      let _ti1 = sico.ui.text_input(ci_card, "输入路径或中文备注...")
-                      let _sl1 = sico.ui.slider(ci_card, I64.literal(0), I64.literal(10), I64.literal(7))
-                    case error(name):
-                      return fail(name)
-                  end match
+              let _sb_d1 = sico.ui.divider(sidebar)
+              match sico.ui.nav_list(sidebar, sico.text.split_lines("总览 · 三材质\n基础控件\n高级控件\n布局与媒体\n令牌与动效")):
+                case ok(nav):
+                  set nav_id = nav
+                  let _ns = sico.ui.set_selected(nav, start_tab)
                 case error(name):
                   return fail(name)
               end match
+              let _sb_sp = sico.ui.spacer(sidebar, I64.literal(140))
+              let _sb_d2 = sico.ui.divider(sidebar)
+              let _sb_ft1 = make_text(sidebar, "Sico · Win32 + D2D", U64.literal(3))
+              let _sb_ft2 = make_text(sidebar, "零网页套壳 · 沙箱", U64.literal(3))
+            case error(name):
+              return fail(name)
+          end match
 
-              // ---- Tab 2: 布局 ----
-              match sico.ui.column(tabs):
-                case ok(tab_layout):
-                  let _lbl2 = sico.ui.set_text(tab_layout, "布局")
-                  match sico.ui.card(tab_layout):
-                    case ok(lwrap):
-                      let _lwt = sico.ui.text(lwrap, "嵌套卡片与受限滚动视口（PushAxisAlignedClip 裁剪）")
-                      let _lwd = sico.ui.divider(lwrap)
-                      match sico.ui.scroll(lwrap, I64.literal(880), I64.literal(340)):
-                        case ok(sc):
-                          let _so = sico.ui.set_scroll_offset(sc, U64.literal(0), U64.literal(0))
-                          match sico.ui.card(sc):
-                            case ok(lcard1):
-                              let _l1 = sico.ui.text(lcard1, "间距阶梯（4px 网格）：4 / 8 / 12 / 16 / 20 / 24 / 32 px")
-                              let _ld1 = sico.ui.divider(lcard1)
-                              let _l2 = sico.ui.text(lcard1, "圆角规范（prism-v2）：控件 6px · 面板 8px")
-                              let _l3 = sico.ui.text(lcard1, "高度与留白：控件 32px · 窗口内边距 24px")
-                            case error(name):
-                              return fail(name)
-                          end match
-                          match sico.ui.card(sc):
-                            case ok(lcard2):
-                              let _l4 = sico.ui.text(lcard2, "Row / Column 弹性行演示")
-                              let _ld2 = sico.ui.divider(lcard2)
-                              match sico.ui.row(lcard2):
-                                case ok(lrow):
-                                  let _lr1 = sico.ui.button_role(lrow, "左区", ui_role.secondary)
-                                  let _lr2 = sico.ui.button_role(lrow, "中区", ui_role.secondary)
-                                  let _lr3 = sico.ui.button_role(lrow, "右区（主）", ui_role.primary)
+          // ---- Right Main Content ----
+          match sico.ui.column(shell):
+            case ok(main_col):
+              match sico.ui.row(main_col):
+                case ok(hdr_row):
+                  let _title = make_text(hdr_row, "Sico Prism 组件库", U64.literal(1))
+                  let _hdr_sp = sico.ui.spacer(hdr_row, I64.literal(8))
+                  let _hb1 = make_badge(hdr_row, "Direct2D", U64.literal(1))
+                  let _hb2 = make_badge(hdr_row, "3 材质", U64.literal(2))
+                case error(name):
+                  return fail(name)
+              end match
+              let _sub = make_text(main_col, "云母温润纸感 · 棱镜精密光学 · 磨玻璃液态磨砂（形状与动效独立）", U64.literal(3))
+              let _top_div = sico.ui.divider(main_col)
+              match sico.ui.tabs(main_col):
+                case ok(tabs):
+                  let hbtn1_id = U64.literal(0)
+                  let hbtn2_id = U64.literal(0)
+                  let prog0_id = U64.literal(0)
+                  let rg_accent_id = U64.literal(0)
+                  let rg_mat_id = U64.literal(0)
+                  let cur_accent = U64.literal(0)
+                  let cur_mat = U64.literal(0)
+
+                  // ---- Tab 0: 总览 · 三材质全控件直观对比 ----
+                  match sico.ui.column(tabs):
+                    case ok(tab_overview):
+                      let _lbl0 = sico.ui.set_text(tab_overview, "总览")
+                      match sico.ui.card(tab_overview):
+                        case ok(tsw):
+                          let _tswt = make_text(tsw, "主题切换 · 双主色 × 三材质", U64.literal(2))
+                          let _tswd = sico.ui.divider(tsw)
+                          match sico.ui.row(tsw):
+                            case ok(tsw_row):
+                              match sico.ui.radio_group(tsw_row, sico.text.split_lines("陶土橘\n钴蓝")):
+                                case ok(rga):
+                                  set rg_accent_id = rga
                                 case error(name):
                                   return fail(name)
                               end match
-                              let _l5 = sico.ui.text(lcard2, "记录 01：受限视口内子项超出高度时由 Direct2D 视口裁剪。")
-                              let _l6 = sico.ui.text(lcard2, "记录 02：Hit-test 同步校验 Scroll 祖先视口，防止不可见节点抢占点击。")
-                              let _l7 = sico.ui.text(lcard2, "记录 03：超出范围的控件需通过滚动偏移进入视口后交互。")
+                              let _tvd = sico.ui.divider(tsw_row)
+                              match sico.ui.radio_group(tsw_row, sico.text.split_lines("云母\n棱镜\n磨玻璃")):
+                                case ok(rgm):
+                                  set rg_mat_id = rgm
+                                case error(name):
+                                  return fail(name)
+                              end match
+                            case error(name):
+                              return fail(name)
+                          end match
+                        case error(name):
+                          return fail(name)
+                      end match
+                      match sico.ui.card(tab_overview):
+                        case ok(hero):
+                          match sico.ui.row(hero):
+                            case ok(hrow):
+                              match sico.ui.button_role(hrow, "主按钮", ui_role.primary):
+                                case ok(hbtn1):
+                                  set hbtn1_id = hbtn1
+                                case error(name):
+                                  return fail(name)
+                              end match
+                              match sico.ui.button_role(hrow, "次按钮", ui_role.secondary):
+                                case ok(hbtn2):
+                                  set hbtn2_id = hbtn2
+                                case error(name):
+                                  return fail(name)
+                              end match
+                              match sico.ui.button_role(hrow, "禁用", ui_role.secondary):
+                                case ok(hbd):
+                                  let _hbd_off = sico.ui.set_enabled(hbd, false)
+                                case error(name):
+                                  return fail(name)
+                              end match
+                              let _hvd1 = sico.ui.divider(hrow)
+                              let _hbg1 = make_badge(hrow, "已验证", U64.literal(2))
+                              let _hbg2 = make_badge(hrow, "警告", U64.literal(3))
+                              let _hbg3 = make_badge(hrow, "错误", U64.literal(4))
+                            case error(name):
+                              return fail(name)
+                          end match
+                          match sico.ui.row(hero):
+                            case ok(srow):
+                              match sico.ui.checkbox(srow, "离线"):
+                                case ok(hchk):
+                                  let _shchk = sico.ui.set_checked(hchk, true)
+                                case error(name):
+                                  return fail(name)
+                              end match
+                              let _ssp1 = sico.ui.spacer(srow, I64.literal(12))
+                              match sico.ui.toggle(srow, "动效"):
+                                case ok(htog):
+                                  let _shtog = sico.ui.set_checked(htog, true)
+                                case error(name):
+                                  return fail(name)
+                              end match
+                              let _ssp2 = sico.ui.spacer(srow, I64.literal(10))
+                              let _hvd2 = sico.ui.divider(srow)
+                              let _hrg = sico.ui.radio_group(srow, sico.text.split_lines("A\nB"))
+                            case error(name):
+                              return fail(name)
+                          end match
+                          match sico.ui.progress(hero):
+                            case ok(prog0):
+                              set prog0_id = prog0
+                              let _sp0 = sico.ui.set_progress(prog0, U64.literal(62), U64.literal(100))
+                            case error(name):
+                              return fail(name)
+                          end match
+                          match sico.ui.slider(hero, I64.literal(0), I64.literal(100), I64.literal(62)):
+                            case ok(sl0):
+                              let _sv0 = sico.ui.set_value(sl0, I64.literal(62))
+                              let _ti0 = sico.ui.text_input(hero, "点击输入或切换左侧菜单体验三材质造型...")
                             case error(name):
                               return fail(name)
                           end match
@@ -349,104 +652,93 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                     case error(name):
                       return fail(name)
                   end match
-                case error(name):
-                  return fail(name)
-              end match
 
-              // ---- Tab 3: 反馈 ----
-              match sico.ui.column(tabs):
-                case ok(tab_feedback):
-                  let _lbl3 = sico.ui.set_text(tab_feedback, "反馈")
-                  match sico.ui.card(tab_feedback):
-                    case ok(fcard):
-                      let _ft = sico.ui.text(fcard, "进度条三档（0% / 40% / 100%）与语义文案")
-                      let _fd = sico.ui.divider(fcard)
-                      let _fs1 = sico.ui.text(fcard, "成功：校验通过（双进程 BGRA8 摘要逐字节一致）")
-                      match sico.ui.progress(fcard):
-                        case ok(pf100):
-                          let _sp100 = sico.ui.set_progress(pf100, U64.literal(100), U64.literal(100))
-                        case error(name):
-                          return fail(name)
-                      end match
-                      let _fs2 = sico.ui.text(fcard, "警告：磨玻璃材质当前采用不透明回退，待模糊管线上线")
-                      match sico.ui.progress(fcard):
-                        case ok(pf40):
-                          let _sp40 = sico.ui.set_progress(pf40, U64.literal(40), U64.literal(100))
-                        case error(name):
-                          return fail(name)
-                      end match
-                      let _fs3 = sico.ui.text(fcard, "错误：未授予 script.ui 权限时默认拒绝（exit=121）")
-                      match sico.ui.progress(fcard):
-                        case ok(pf0):
-                          let _spf0 = sico.ui.set_progress(pf0, U64.literal(0), U64.literal(100))
-                        case error(name):
-                          return fail(name)
-                      end match
+                  match build_tab_controls(tabs):
+                    case ok(_):
                     case error(name):
                       return fail(name)
                   end match
-                  match sico.ui.card(tab_feedback):
-                    case ok(mcard):
-                      let _mt = sico.ui.text(mcard, "图像预览（BGRA8 premultiplied · prism-v2 色带基准）")
-                      let _md = sico.ui.divider(mcard)
-                      match sico.ui.image_preview(mcard, U64.literal(320), U64.literal(100)):
-                        case ok(img):
-                          let _di = sico.ui.draw_image(img, U64.literal(24), U64.literal(12), build_palette_banner())
-                        case error(name):
-                          return fail(name)
-                      end match
-                      let _mc = sico.ui.text(mcard, "上：陶土橘 #C2410C · 钴蓝 #2563EB  |  下：石墨 · 成功绿 · 警告琥珀 · 错误红")
+                  match build_tab_advanced(tabs):
+                    case ok(_):
                     case error(name):
                       return fail(name)
                   end match
-                case error(name):
-                  return fail(name)
-              end match
-
-              // ---- Tab 4: 令牌 ----
-              match sico.ui.column(tabs):
-                case ok(tab_tokens):
-                  let _lbl4 = sico.ui.set_text(tab_tokens, "令牌")
-                  match sico.ui.card(tab_tokens):
-                    case ok(tcard):
-                      let _t1 = sico.ui.text(tcard, "prism-v2 双主色与对比度（WCAG AA）")
-                      let _td1 = sico.ui.divider(tcard)
-                      let _t2 = sico.ui.text(tcard, "陶土橘 Terracotta：#C2410C · hover #9A3412 · pressed #7C2D12 · 白字 5.18:1")
-                      let _t3 = sico.ui.text(tcard, "钴蓝 Cobalt：#2563EB · hover #1D4ED8 · pressed #1E40AF · 白字 5.17:1")
-                      let _td2 = sico.ui.divider(tcard)
-                      let _t4 = sico.ui.text(tcard, "材质：Mica 云母（离线）· Prism 棱镜（离线）· Glass 磨玻璃（不透明降级）")
-                      let _t5 = sico.ui.text(tcard, "基线对比：prism-v1.1 16 色与 16 组对比度由 check-token-parity.ps1 / check-contrast.ps1 守卫")
+                  match build_tab_layout(tabs):
+                    case ok(_):
                     case error(name):
                       return fail(name)
                   end match
-                case error(name):
-                  return fail(name)
-              end match
+                  match build_tab_tokens(tabs):
+                    case ok(_):
+                    case error(name):
+                      return fail(name)
+                  end match
 
-              let _at = sico.ui.set_active_tab(tabs, start_tab)
-              match sico.ui.run():
-                case ok(_):
-                  if is_dump_mode(input.arguments):
-                    return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-dump-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
-                  end if
-                  let stop = ""
-                  while U64.equal(sico.text.length(stop), U64.literal(0)):
-                    match sico.ui.wait_event(U64.literal(1000)):
-                      case some(event):
-                        match event:
-                          case ui_event.closed:
-                            set stop = "closed"
-                          case ui_event.click(_):
-                            set stop = present()
-                          case ui_event.select(_, _):
-                            set stop = present()
-                          case ui_event.focus(_):
-                            set stop = present()
+                  let _at = sico.ui.set_active_tab(tabs, start_tab)
+                  match sico.ui.run():
+                    case ok(_):
+                      if is_dump_mode(input.arguments):
+                        return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-dump-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+                      end if
+                      let stop = ""
+                      while U64.equal(sico.text.length(stop), U64.literal(0)):
+                        match sico.ui.wait_event(U64.literal(1000)):
+                          case some(event):
+                            match event:
+                              case ui_event.closed:
+                                set stop = "closed"
+                              case ui_event.tab_change(idx):
+                                let _st = sico.ui.set_active_tab(tabs, idx)
+                                let _sn = sico.ui.set_selected(nav_id, idx)
+                                set stop = present()
+                              case ui_event.slider_change(val):
+                                if I64.less_than(I64.literal(-1), val):
+                                  if I64.less_than(val, I64.literal(101)):
+                                    if U64.less_than(U64.literal(0), prog0_id):
+                                      let _spv = sico.ui.set_progress(prog0_id, sico.u64.from_i64(val), U64.literal(100))
+                                    end if
+                                  end if
+                                end if
+                                set stop = present()
+                              case ui_event.click(cid):
+                                if U64.equal(cid, hbtn1_id):
+                                  let _ct = sico.ui.set_active_tab(tabs, U64.literal(1))
+                                  let _cn = sico.ui.set_selected(nav_id, U64.literal(1))
+                                end if
+                                if U64.equal(cid, hbtn2_id):
+                                  let _ct2 = sico.ui.set_active_tab(tabs, U64.literal(4))
+                                  let _cn2 = sico.ui.set_selected(nav_id, U64.literal(4))
+                                end if
+                                set stop = present()
+                              case ui_event.select(sh, sidx):
+                                if U64.equal(sh, nav_id):
+                                  let _nt = sico.ui.set_active_tab(tabs, sidx)
+                                end if
+                                if U64.equal(sh, rg_accent_id):
+                                  set cur_accent = sidx
+                                  let _tha = sico.ui.set_theme(theme_name_for(cur_accent, cur_mat))
+                                end if
+                                if U64.equal(sh, rg_mat_id):
+                                  set cur_mat = sidx
+                                  let _thm = sico.ui.set_theme(theme_name_for(cur_accent, cur_mat))
+                                end if
+                                set stop = present()
+                              case ui_event.focus(_):
+                                set stop = present()
+                              case ui_event.text_change(_):
+                                set stop = present()
+                              case ui_event.text_submit(_):
+                                set stop = present()
+                              case ui_event.toggle(_):
+                                set stop = present()
+                            end match
+                          case none:
                         end match
-                      case none:
-                    end match
-                  end while
-                  return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+                      end while
+                      return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+                    case error(name):
+                      return fail(name)
+                  end match
                 case error(name):
                   return fail(name)
               end match

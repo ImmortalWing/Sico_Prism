@@ -1,0 +1,148 @@
+{
+  "schema": "sico-prism-theme-tokens/v2-draft",
+  "version": "prism-v2-draft",
+  "frozenBaseline": {
+    "version": "prism-v1.1",
+    "themeId": "v1",
+    "note": "LegacyTeal (#007C83) remains strictly frozen and byte-identical for v1 reference frames and corpus checks."
+  },
+  "accents": {
+    "terracotta": {
+      "label": "陶土橘",
+      "accent": "#C2410C",
+      "accentBorder": "#9A3412",
+      "accentHover": "#9A3412",
+      "accentPressed": "#7C2D12",
+      "accentHighlight": "#FB923C",
+      "accentTint": "#FDF0EA",
+      "backgroundBase": "#F8F6F2",
+      "trackBorder": "#C6BFAF"
+    },
+    "cobalt": {
+      "label": "钴蓝",
+      "accent": "#2563EB",
+      "accentBorder": "#1D4ED8",
+      "accentHover": "#1D4ED8",
+      "accentPressed": "#1E40AF",
+      "accentHighlight": "#60A5FA",
+      "accentTint": "#EEF4FF",
+      "backgroundBase": "#F6F8FA",
+      "trackBorder": "#BAC4D2"
+    }
+  },
+  "materials": {
+    "mica": {
+      "label": "云母 Mica",
+      "kind": "opaque-ambient-satin",
+      "controlRadiusPx": 6,
+      "panelRadiusPx": 10,
+      "backdropBlurPx": 0,
+      "deterministic": true,
+      "readsEnvironment": false,
+      "motion": {
+        "profile": "MicaCalm",
+        "curve": "1 - (1 - t)^4",
+        "overshoot": false,
+        "hoverMs": 140,
+        "popupMs": 180,
+        "fadeMs": 200
+      },
+      "controlStyle": {
+        "button": "matte solid + bottom 2px physical lip",
+        "tabs": "subtle bar + WinUI 3 bottom 3px rounded dash",
+        "checkbox": "rounded square (5px)",
+        "toggle": "40x22 pill + soft round knob",
+        "radio": "concentric circle + solid dot",
+        "slider": "5px track + 18px matte ring knob",
+        "textInput": "6px paper white + Fluent bottom accent edge",
+        "navList": "left 3x18 rounded pill indicator",
+        "badge": "6px soft rounded tag"
+      }
+    },
+    "prism": {
+      "label": "棱镜 Prism",
+      "kind": "crystal-refraction",
+      "controlRadiusPx": 3,
+      "panelRadiusPx": 4,
+      "backdropBlurPx": 0,
+      "deterministic": true,
+      "readsEnvironment": false,
+      "motion": {
+        "profile": "PrismSnap",
+        "curve": "1 - (1 - t)^5",
+        "overshoot": false,
+        "hoverMs": 75,
+        "popupMs": 110,
+        "fadeMs": 120
+      },
+      "controlStyle": {
+        "button": "135deg crystal gradient + left 3px prism edge + hover sweep",
+        "tabs": "3px precision track + vertical separators + top 2.5px bar",
+        "checkbox": "sharp 2px square + top highlight edge",
+        "toggle": "42x22 rectangular 3px track + crystal slider + optical tick",
+        "radio": "45deg rotated diamond crystal outline + inner diamond",
+        "slider": "4px square track + 20% tick marks + diamond knob",
+        "textInput": "3px sharp frame + left 3px accent bar",
+        "navList": "3px tint fill + full-height left edge + right dot",
+        "badge": "3px sharp industrial tag",
+        "card": "iridescent border + top hairline + L-shaped corner registration ticks"
+      }
+    },
+    "glass": {
+      "label": "磨玻璃 Glass",
+      "kind": "frosted-box-blur",
+      "controlRadiusPx": 16,
+      "panelRadiusPx": 18,
+      "backdropBlurPx": 16,
+      "deterministic": true,
+      "readsEnvironment": false,
+      "motion": {
+        "profile": "GlassSpring",
+        "curve": "1 - exp(-6.5t) * cos(6.8t)",
+        "overshoot": true,
+        "hoverMs": 220,
+        "popupMs": 260,
+        "fadeMs": 240
+      },
+      "controlStyle": {
+        "button": "full pill + glossy sheen + translucent milky secondary",
+        "tabs": "full-pill frosted bar + floating bright white glass pill",
+        "checkbox": "full circle bead + top specular dot",
+        "toggle": "44x24 thick glass capsule + 18px bead with crescent sheen",
+        "radio": "frosted glass ring + glowing accent bead",
+        "slider": "8px liquid glass tube + 20px floating glass bead",
+        "textInput": "14px recessed frosted trough + white bottom edge + focus halo",
+        "navList": "floating 14px bright white glass pill",
+        "badge": "full pill translucent glass capsule + top sheen"
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": "Segoe UI Variable",
+    "codeFontFamily": "Consolas",
+    "roles": {
+      "0": { "name": "Body", "sizePx": 14, "lineHeightPx": 22, "weight": "Regular" },
+      "1": { "name": "Title", "sizePx": 24, "lineHeightPx": 32, "weight": "SemiBold" },
+      "2": { "name": "Subtitle", "sizePx": 18, "lineHeightPx": 26, "weight": "SemiBold" },
+      "3": { "name": "Caption", "sizePx": 12, "lineHeightPx": 18, "weight": "Regular", "colorRole": "text-secondary" },
+      "4": { "name": "Code", "sizePx": 13, "lineHeightPx": 20, "weight": "Regular", "fontFamily": "Consolas" }
+    }
+  },
+  "badgeTones": {
+    "0": { "name": "Neutral", "bg": "surface-subtle", "border": "control-border", "fg": "text-secondary" },
+    "1": { "name": "Accent", "bg": "accent-tint", "border": "accent-highlight", "fg": "accent-border" },
+    "2": { "name": "Success", "bg": "#E7F5EE", "border": "#A3D3BA", "fg": "#237A57" },
+    "3": { "name": "Warning", "bg": "#FEF3E2", "border": "#EBC28C", "fg": "#8A4B00" },
+    "4": { "name": "Error", "bg": "#FDECEB", "border": "#E6ABA7", "fg": "#B3261E" }
+  },
+  "supportedThemes": [
+    "v1",
+    "prism-v1.1",
+    "terracotta-mica",
+    "terracotta-prism",
+    "terracotta-glass",
+    "cobalt-mica",
+    "cobalt-prism",
+    "cobalt-glass"
+  ]
+}

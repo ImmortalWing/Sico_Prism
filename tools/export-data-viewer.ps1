@@ -8,7 +8,7 @@
 param(
     [string]$OutDir = '',
     [string]$CompilerToolchain = '1.100.0-x86_64-pc-windows-gnu',
-    [string]$RunnerToolchain = '1.100.0-x86_64-pc-windows-msvc'
+    [string]$RunnerToolchain = '1.100.0-x86_64-pc-windows-gnu'
 )
 
 $ErrorActionPreference = 'Stop'

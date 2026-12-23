@@ -1,38 +1,36 @@
-# Sico × Prism — 纯代码动画 MV（Code-to-Video）
+# Sico × Prism — 开源宣传与招募短片
 
-零依赖、纯代码渲染的 **Sico × Prism** 宣传短片（灵感来自 [`syydaniel/awesome-code-animation`](https://github.com/syydaniel/awesome-code-animation)）：**HTML5 Canvas2D + 程序化 Web Audio（124 BPM）**，所有画面、排版、雷达特效、数据图表与音轨均由代码实时生成，零外部视频模型、零 npm 安装。
+零依赖、纯代码渲染的 **Sico** 中文宣传短片（共 52 秒，7 个章节）：统一无衬线中文字体、少英文、大字号、通俗易懂，讲清楚 **Sico 做了什么、能干什么、为什么适合 AI 协作**，并向开源开发者发出共建招募。
 
 ## 直接播放与导出视频
 
-1. **双击打开 [`index.html`](./index.html)**（Edge / Chrome 均可），点击底部 `▶ 播放` 即可观看并听到 124 BPM 合成电子 BGM。
-2. **横竖屏切换**：点击 `📐 16:9` 在横屏（`1920×1080`，B 站 / GitHub / YouTube）与竖屏（`1080×1920`，抖音 / 视频号 / 小红书）之间一键切换。
-3. **一键导出视频**：点击 `● 导出视频 (WebM)`，页面会自动隐藏控制栏、从 `00.0s` 播放至 `50.0s` 并下载包含音画同步轨道的 `sico-prism-mv-16x9.webm`（或 `9x16.webm`）。
-4. **快捷键**：`Space` 播放/暂停，`←` / `→` 快退/快进 2 秒；底部也提供 7 个分镜直达按钮。
+1. **双击打开 [`index.html`](./index.html)**（推荐 Edge / Chrome），点击 `▶ 播放` 即可观看并听到 124 BPM 合成配乐。
+2. **横竖屏切换**：点击 `📐 16:9` 可在横屏（`1920×1080`，B 站 / GitHub）与竖屏（`1080×1920`，抖音 / 视频号 / 小红书）之间一键切换。
+3. **一键导出视频**：点击 `● 导出视频`，自动隐藏控制栏、从 `00.0` 秒播到 `52.0` 秒并下载 `sico-open-source-mv-16x9.webm`（或 `9x16.webm`）。
+4. **快捷键**：`Space` 播放/暂停，`←` / `→` 快退/快进 2 秒；底部也提供 7 个章节直达按钮。
 
-## 7 个画风分镜（共 50 秒）
+## 7 个章节（共 52 秒）
 
-| 时间 | 分镜 | 风格标签 | 核心内容（全部来自仓库真实数据/截图） |
-|---|---|---|---|
-| `00.0–06.0s` | 01 引言 | `KINETIC + ASCII` | 代码雨 + 故障错位文字 + 青色棱镜光束切开标题 |
-| `06.0–13.5s` | 02 编译链 | `CODEX TERMINAL` | 真实 `converter.sico` 源码打字机 + 6 级 Rust 编译管线 |
-| `13.5–21.0s` | 03 沙箱 | `CAPABILITY RADAR` | 默认拒绝雷达盾拦截 3 类越界请求 + 遥测数据条 |
-| `21.0–28.5s` | 04 棱镜 UI | `PRISM REFRACTION` | 切回 `#F5F4F0` 亮色纸面，棱镜折射 `prism-v1.1` 令牌与 WCAG 对比度 |
-| `28.5–36.5s` | 05 确定性 | `REAL D2D + SHA-256` | 真实 Gallery/Converter 截图 + 双进程 `BGRA8 SHA-256` 扫描对比 |
-| `36.5–44.0s` | 06 评测 | `MANIM DATA VIZ` | `STEP-0128` 2,880 次真实 DeepSeek 调用数据（含冷启动短板） |
-| `44.0–50.0s` | 07 收尾 | `MINIMALIST OUTRO` | 棱镜徽章与技术栈标签收尾 |
+| 时间 | 章节 | 讲什么 |
+|---|---|---|
+| `00.0–06.5s` | 01 为什么做 | AI 写代码越来越快，但你敢直接双击运行吗？引出 Sico |
+| `06.5–14.5s` | 02 做了什么 | 四层落地成果：完整编译器、默认拒绝沙箱、原生桌面界面、纯 Sico 生态包 |
+| `14.5–22.0s` | 03 安全沙箱 | 没授权就拦截：改文件、连外网、任务暴涨/死循环 |
+| `22.0–30.0s` | 04 能干什么 | 3 张实机截图：图片格式转换器、原生界面组件库、CSV 数据分析看板 |
+| `30.0–37.5s` | 05 适合 AI 协作 | 双次独立运行逐像素一致，语法极简、报错清晰、自动验收 |
+| `37.5–44.5s` | 06 真实实测 | 2,880 次大模型调用实测数据（读懂 99.9%、修错 99.4%、零提示写新代码 50.0%，成本 `$0.78`） |
+| `44.5–52.0s` | 07 开源招募 | 招募编译器、跨平台 UI、生态包、IDE 插件与文档开发者，展示 `github.com/ImmortalWing/sico` |
 
-## 内嵌资源重生成
+## 更新内嵌截图
 
-本目录的 `assets-data.js` 由 `build-assets.ps1` 将 `../../reference/` 下的 8 张真实 PNG 转为 Base64 内嵌数据（避免 `file://` 协议下的 Canvas 跨域污染，保证双击即可导出视频）。如未来参考帧更新，只需运行：
+`assets-data.js` 由 `build-assets.ps1` 将 `../../reference/` 下的 12 张真实 PNG（含 `gallery-v2` 与 `data-viewer`）转为 Base64 内嵌数据，确保双击 `file://` 打开也能直接导出视频：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\showcase\code-mv\build-assets.ps1
 ```
 
-## 可选：将导出的 `.webm` 转为 `.mp4`
-
-如果目标平台只接受 `.mp4`，安装 FFmpeg 后可执行：
+## 可选：转为 `.mp4`
 
 ```powershell
-ffmpeg -i sico-prism-mv-16x9.webm -c:v libx264 -pix_fmt yuv420p -crf 18 -c:a aac -b:a 192k sico-prism-mv-16x9.mp4
+ffmpeg -i sico-open-source-mv-16x9.webm -c:v libx264 -pix_fmt yuv420p -crf 18 -c:a aac -b:a 192k sico-open-source-mv-16x9.mp4
 ```

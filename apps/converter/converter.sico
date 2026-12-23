@@ -83,6 +83,9 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
           let direct_result = convert_arguments(input.arguments)
           return ok(ScriptOutput(stdout: sico.text.encode(direct_result), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
         end if
+        if I64.equal(sico.text.compare(command, "--dump-preview"), I64.literal(0)):
+          return dump_preview_arguments(input.arguments)
+        end if
       case error(_):
         return fail("arguments: index 0")
     end match
@@ -105,7 +108,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
             match ev:
               case ui_event.click(id):
                 if U64.equal(id, handles.convert):
-                  let result = do_convert()
+                  let result = do_convert(handles)
                   set status = report_status(handles, result)
                 end if
               case ui_event.select(h, i):
@@ -250,9 +253,9 @@ function POLL_BOUND() returns U64:
 end function
 
 /// One Convert action, fully typed. Reads the decode payload's 16-byte LE
-/// u64 width/height header in the I64 view and hands the dimensions to the
-/// re-encode step.
-function do_convert() returns Text:
+/// u64 width/height header in the I64 view, updates the live image preview,
+/// and hands the dimensions to the re-encode step.
+function do_convert(handles: UiHandles) returns Text:
   match sico.picker.open("Open PNG image", sico.text.split_words("*.png")):
     case ok(path):
       if U64.equal(sico.text.length(path), U64.literal(0)):
@@ -262,6 +265,8 @@ function do_convert() returns Text:
         case ok(bytes):
           match image_codec.decode_png(bytes):
             case ok(decoded):
+              let preview_msg = draw_decoded_preview(handles, decoded)
+              let _shown = present(handles, report_status(handles, preview_msg))
               return re_encode(decoded)
             case error(name):
               return sico.text.concat("decode: ", name)
@@ -271,6 +276,61 @@ function do_convert() returns Text:
       end match
     case error(name):
       return sico.text.concat("open: ", name)
+  end match
+end function
+
+function draw_decoded_preview(handles: UiHandles, decoded: Bytes) returns Text:
+  let pw = le_header(decoded, U64.literal(0))
+  let ph = le_header(decoded, U64.literal(8))
+  let pwidth = sico.u64.from_i64(pw)
+  let pheight = sico.u64.from_i64(ph)
+  match sico.bytes.slice(decoded, U64.literal(16), sub_u64(sico.bytes.length(decoded), U64.literal(16))):
+    case ok(pixels):
+      match sico.ui.draw_image(handles.preview, pwidth, pheight, pixels):
+        case ok(_):
+          return "已加载 PNG 预览，请选择保存位置"
+        case error(name):
+          return sico.text.concat("preview: ", name)
+      end match
+    case error(_):
+      return "preview: decoded payload bounds"
+  end match
+end function
+
+function dump_preview_arguments(arguments: List[Text]) returns Result[ScriptOutput, ScriptError]:
+  match sico.list.get(arguments, U64.literal(1)):
+    case ok(pmode):
+      match sico.list.get(arguments, U64.literal(2)):
+        case ok(ppath):
+          return dump_preview_path(pmode, ppath)
+        case error(_):
+          return fail("arguments: index 2")
+      end match
+    case error(_):
+      return fail("arguments: index 1")
+  end match
+end function
+
+function dump_preview_path(mode: Text, input_path: Text) returns Result[ScriptOutput, ScriptError]:
+  match build_tree(mode):
+    case ok(handles):
+      let status = configure_state(handles, mode)
+      match sico.fs.read(input_path):
+        case ok(bytes):
+          match image_codec.decode_png(bytes):
+            case ok(decoded):
+              let preview_status = draw_decoded_preview(handles, decoded)
+              let _ps = report_status(handles, sico.text.concat("就绪：已加载真实 PNG 预览 · ", input_path))
+              let shown = present(handles, preview_status)
+              return ok(ScriptOutput(stdout: sico.text.encode(shown), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+            case error(name):
+              return fail(sico.text.concat("decode: ", name))
+          end match
+        case error(name):
+          return fail(sico.text.concat("read: ", name))
+      end match
+    case error(name):
+      return fail(sico.text.concat("build_tree: ", name))
   end match
 end function
 

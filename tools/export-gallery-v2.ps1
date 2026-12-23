@@ -15,7 +15,7 @@
 param(
     [string]$OutDir = '',
     [string]$CompilerToolchain = '1.100.0-x86_64-pc-windows-gnu',
-    [string]$RunnerToolchain = '1.100.0-x86_64-pc-windows-msvc'
+    [string]$RunnerToolchain = '1.100.0-x86_64-pc-windows-gnu'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -115,8 +115,9 @@ try {
     Write-Output "GALLERY_V2_DEFAULT_DENY_OK exit=121"
 
     $frames = @(
-        @{ File = 'tab0-overview-terracotta-mica.png'; Theme = 'terracotta-mica'; Tab = '0'; Desc = 'Tab 0 总览 · Terracotta + Mica' },
-        @{ File = 'tab0-overview-cobalt-prism.png';    Theme = 'cobalt-prism';    Tab = '0'; Desc = 'Tab 0 总览 · Cobalt + Prism' },
+        @{ File = 'tab0-overview-terracotta-mica.png';  Theme = 'terracotta-mica';  Tab = '0'; Desc = 'Tab 0 总览 · Terracotta + Mica' },
+        @{ File = 'tab0-overview-cobalt-prism.png';     Theme = 'cobalt-prism';     Tab = '0'; Desc = 'Tab 0 总览 · Cobalt + Prism' },
+        @{ File = 'tab0-overview-terracotta-glass.png'; Theme = 'terracotta-glass'; Tab = '0'; Desc = 'Tab 0 总览 · Terracotta + Glass' },
         @{ File = 'tab1-controls.png';                 Theme = 'terracotta-mica'; Tab = '1'; Desc = 'Tab 1 基础控件 · Terracotta + Mica' },
         @{ File = 'tab2-layout.png';                   Theme = 'terracotta-mica'; Tab = '2'; Desc = 'Tab 2 布局与滚动 · Terracotta + Mica' },
         @{ File = 'tab3-feedback.png';                 Theme = 'terracotta-mica'; Tab = '3'; Desc = 'Tab 3 反馈与媒体 · Terracotta + Mica' },

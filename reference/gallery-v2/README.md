@@ -8,23 +8,23 @@ SUN-NOTE
 - **工具链**：编译器 `
 1.100.0-x86_64-pc-windows-gnu
 ` / runner `
-1.100.0-x86_64-pc-windows-msvc
+1.100.0-x86_64-pc-windows-gnu
 `
 - **sico HEAD**：`
-1d4813a
+d7a50b5
 `
 - **二进制 SHA-256**：
   - `sico.exe`: `
-1834a8b1c5d1e10b5f7e76ffe08371c005d4cac6814d3e1e4569532e8d6d3e77
+7795978f45649c8178d136f11729ebe8ea16d5ecb5db9aa69d2172ea315f86ec
 `
   - `sico-runner.exe`: `
-0619856efe3f9cdd70f752cc2bccdcc79da168ab269ed6070330bce60315ec17
+766718a59d9d43a5f5ab9d7e89ba06c75844fbd045d5025d6e5f5707ccd5d9bb
 `
   - `apps/gallery-v2/gallery-v2.wasm`: `
-b95a0749c25d79ac2842025f6f5cd6d8fcdbf0ccf1e3311acdf9ca6f6bb43df8
+3100a8dd10ec8acdbbcd7a86aa5896c11d40ed5eaa8533cf0ddc7ed13701dbee
 `
   - `apps/gallery-v2/gallery-v2.sapp`: `
-cc78fb937c28efcf05f1b6a7ee3ddc0930b3cdaee863f13047566daeac5461ab
+56314058a2080b141a9ef628fe66af13caa20fbfe54ee8e37534a88f67e7fb6a
 `
 - **默认拒绝校验**：不传 `--grant-ui` 运行 `gallery-v2.wasm` 实测 `exit=121`。
 
@@ -38,12 +38,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-gallery-v2.ps1
 
 | 文件 | 状态 / 页签 | 尺寸 | DPI | 主题 | BGRA8 SHA-256 | PNG SHA-256 |
 |---|---|---|---|---|---|---|
-| `tab0-overview-terracotta-mica.png` | Tab 0 总览 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `96ea58cf92ddf656eac8bbaec13c9ba8d46449d64b5cf948bad1eb878d86dfe3` | `081db092b63e693e78e779f73893f00013cf6e49b786a107f8349041124bf902` |
-| `tab0-overview-cobalt-prism.png` | Tab 0 总览 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `33684ed7862ddc4d32cc664aa36a45783658aefa76cf16e324a62e16700dd224` | `7b75d9c40012c318d71bf7365220f7e35e77b504723fddcda8cefe5fbd13b822` |
-| `tab1-controls.png` | Tab 1 基础控件 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `ef0154ef4cf6cc276ffaf4f6f46dc234033fc657265e338439ded6b8558d782a` | `652f87eaecbf9e7ddd6c1b99f320605db4f93d91f76b30fa84bf874e765dba11` |
-| `tab2-layout.png` | Tab 2 布局与滚动 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `189e2b30a424398907c2649fd8268f1f2537ee18e7a5b9e732451b8897d7e44a` | `58de92ab24a0bb3a7b46febc6e42f2b66380fc643a85b116f1b66dda023dda3f` |
-| `tab3-feedback.png` | Tab 3 反馈与媒体 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `4615d41f4295985757f0b404de2d592df67e202d9c5585982aead34dabf289dc` | `7104017a5bb35120c440872b55123cf441c730ce296fdb50146dee5d656a63db` |
-| `tab4-tokens.png` | Tab 4 设计令牌 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `a7a0bacd53152b5f7d4b24ef56837db97534b58a7f09612492a78b84709fa8d1` | `4a85b369dada16e2c743f9d75cf9c4ca27a9617be2b02370c70cdbb82eda75c3` |
+| `tab0-overview-terracotta-mica.png` | Tab 0 总览 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `9ab33841707888d2e72d315e431452fc94ae297457e4e7618dd371e1de847ed1` | `a28cda4fda8d900efdc3ca5a28d8ab4f091bdd7026983807087b815627377952` |
+| `tab0-overview-cobalt-prism.png` | Tab 0 总览 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `825cd15bbf8f33b0ef2499a70a95f707db7e6ea9ac3093c717d188f3b5d66562` | `711e58b9e19d0d5430b74c7b5a83e0aa183eff09b5fb69eb88aed1020affe8ea` |
+| `tab0-overview-terracotta-glass.png` | Tab 0 总览 · Terracotta + Glass | `960×640` | `offline-96` | `terracotta-glass` | `75573eb56cf16facb6653b62fac51b0d31f356f8ba37b9a1948609385cf951fa` | `737efdd24d680220f1d58db0b2ba1fdd3af6f9beb3ec8e214fea1e26922ce836` |
+| `tab1-controls.png` | Tab 1 基础控件 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `d17acedd4b33ee678a034394542e4b79a0e59c95eb2eb2afe578acd51386f687` | `1d8a6fb1d1a29c0cc2bbdf861d37313110166fe67742a46ebd1492361fac9936` |
+| `tab2-layout.png` | Tab 2 布局与滚动 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `4d00495eb76d64ba349820c4dfa639eef82c253a1060e0a2a93acb0263d14240` | `2617d6322f6d4d387e6c58f1c9fccb1cd9677ff29341c7baa24d4386fc95c378` |
+| `tab3-feedback.png` | Tab 3 反馈与媒体 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `a32f837f8ffbbacd45a73f87bc07341e7889a03bdec2cf29478749cdaaf0b41d` | `433a2518ed63b82c15a2332bf2c7a88df206f8488f7664417c4ae7ba94d1f815` |
+| `tab4-tokens.png` | Tab 4 设计令牌 · Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `3d82f0a2a01146d69b1c534790ac2fd2cf50ee36d815385b9c948b48baa5b448` | `bc14b2d5b8cd14ca53802945c88669d9676df90cb31098b4c3610b3d14d5795d` |
 
 ## 目视审核
 
