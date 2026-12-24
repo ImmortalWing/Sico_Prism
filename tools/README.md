@@ -1,5 +1,7 @@
 # Prism tools
 
+- `measure-data-viewer.ps1` compares low and high selection counts under fixed runner fuel budgets. See [performance guidance](../DEVELOPMENT.md).
+
 - `test-stocktake.ps1` checks, compiles and runs the inventory example on Windows with PowerShell 7.
 - `export-data-viewer.ps1` and `export-gallery-v2.ps1` generate 4 and 11 deterministic frames. Set `-OutDir` to a scratch directory for review.
 - `run-app.ps1` builds and runs data-viewer, gallery-v2, gallery or converter with fresh sibling binaries. It records binary SHA-256 and sibling HEAD, propagates the runner exit code, and grants converter only picker, its codec package, and the app-directory filesystem roots.

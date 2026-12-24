@@ -1,4 +1,8 @@
-# Sico Prism
+# Sico Prism 开发者指南
+
+[开发与性能方案](./DEVELOPMENT.md) · [设计规范](./DESIGN.md) · [验证工具](./tools/README.md)
+
+在 dev 开发应用。main 提供使用示例，archive/development-history 保留历史过程。
 
 用 Sico 写一个能核对库存的程序，再看看同一套 CSV 包怎样支撑 Windows 原生数据看板。
 
