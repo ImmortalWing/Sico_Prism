@@ -181,6 +181,8 @@ if ($App -eq 'converter') {
 $argList += $wasmPath
 if (-not [string]::IsNullOrWhiteSpace($Mode)) {
     $argList += @('--', $Mode)
+} elseif ($App -eq 'gallery-v2' -and $Theme -in @('cobalt-mica', 'cobalt-prism', 'cobalt-glass', 'terracotta-mica', 'terracotta-prism', 'terracotta-glass')) {
+    $argList += @('--', '--initial-theme', $Theme)
 }
 
 $quotedArgs = ($argList | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '

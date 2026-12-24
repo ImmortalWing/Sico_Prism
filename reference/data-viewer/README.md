@@ -4,10 +4,10 @@
 
 - **证据主机**：`SUN-NOTE`（Windows x64，`offline-96` 确定性离屏帧）
 - **工具链**：编译器 `1.100.0-x86_64-pc-windows-gnu` / runner `1.100.0-x86_64-pc-windows-gnu`
-- **sico HEAD**：`b75edea`
+- **sico HEAD**：`9268712`（含本地未提交的 prism-v2 材质调整，以 runner SHA-256 为准）
 - **二进制与包 SHA-256**：
   - `sico.exe`: `185b5ab4b865f639c62bae3f5ae99e17b049d358bd60b9fa586ee450ef81a064`
-  - `sico-runner.exe`: `60155f3e94e7f2530e32b9f6fe802fe6bdda64697ef1f0078bf5ac3c2e5e42d7`
+  - `sico-runner.exe`: `b3665cb6d50000014da81024f9d67812abe13877779ad216c65b472ae37fa097`
   - `apps/data-viewer/data-viewer.wasm`: `9434f608c919a8fbe4c624bb0327f0a60d699aba12415b4f572ef5930f4bfa26`
   - `apps/data-viewer/pkgs/csv_io.sapp`: `b1b25959d2565c8b66be19b91ab85cfc4ab2dbf0ea95509c005b0932cdd82c4c`
   - `apps/data-viewer/pkgs/dataframe.sapp`: `ecb0a4dd1de7ba343b52fab20ddfa6b4d14392d225799505ff5838746a20044b`
@@ -23,11 +23,11 @@ pwsh -NoProfile -File tools/export-data-viewer.ps1
 
 | 文件 | 状态 / 页签 | 尺寸 | DPI | 主题 | BGRA8 SHA-256 | PNG SHA-256 |
 |---|---|---|---|---|---|---|
-| `tab0-overview-cobalt-mica.png` | Tab 0 数据概览（校验/有效行比例/高分排序）· Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `99ccdaa832226af3a5f4a6cecc2cf4a359dfea34b6cb5125fdc2ce39bde8c0c8` | `bee93028f3bb16e0a41e7fa0704b1f59216d764321729ea1e3394e48b5a6e765` |
-| `tab1-grouped-cobalt-prism.png` | Tab 1 分组统计（count/sum/min/max）· Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `9d05ff4a3d864bdfb6846926ab6f8d7e7f4d2a78279a848b590c76da37ed7df5` | `61db7c765fffb563b800b4962ec36fd38dc410e644c815728645096e5f145947` |
-| `tab2-raw-cobalt-mica.png` | Tab 2 原始与校验 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `4d79d5902c474a43f03018ff490fb3ddacb06e94d2855176539ef3d8444888ca` | `aba49a678c5608ee853f91d5ae774ac728631d92c0a42c5c001ff0c16f23a6eb` |
-| `error-invalid-csv.png` | Fail-Closed 拒绝视图（csv.invalid-quote）· Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `5e19984cecc27620fff1dd8845ae937b77408f43998a3c7739091e384b16e41c` | `530521471ad4fce77845fc1ccd51c63078241dc58da44593242210a3e90d5c9c` |
+| `tab0-overview-cobalt-mica.png` | Tab 0 数据概览（校验/有效行比例/高分排序）· Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `5b66939272f6a52d0264cef8b59092098333ad1238014f9fc24c8f7ab74c6f63` | `1b503f0e1772f0228e0471db034ab006d266a1ffcbae4097128717a13c756b00` |
+| `tab1-grouped-cobalt-prism.png` | Tab 1 分组统计（count/sum/min/max）· Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `2dad2938b6b795ff3a8246af12036a7f66d75d28977c82427b40a107f1f7b763` | `86153c95865bdbf98d9a9046c1db94a720ebaf5bc2cc1e62641fd7d388bed4cc` |
+| `tab2-raw-cobalt-mica.png` | Tab 2 原始与校验 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `0dceb7c571cfa2c16896cf4c1964fc80dacd650bcdf86b3138d3effe7abc8616` | `7676f62dda91aafcd58d39b21443444098b16a5f0a63a95c2cc3bef2f9dd3e1d` |
+| `error-invalid-csv.png` | Fail-Closed 拒绝视图（csv.invalid-quote）· Terracotta + Mica | `960×640` | `offline-96` | `terracotta-mica` | `eba87a8b2716dacbee8e4b373d1e597933892a70c23b84f8ccf4849e816f6277` | `0acf2f1f78d4f5edb8dd1aaf5ae13050cf4f03fb6db0f3491771a33d5a9ad643` |
 
 ## 目视审核
 
-- 4 张离屏帧均已逐张查看。概览按钮、分组统计、可滚动原文与 CSV 拒绝信息可辨。未验证真实窗口点击。
+- 已查看本次 4 张离屏帧，文字与控件可辨。未验证真实窗口交互。

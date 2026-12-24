@@ -84,6 +84,9 @@ function is_dump_mode(args: List[Text]) returns Bool:
   if U64.equal(argc, U64.literal(2)):
     match sico.list.get(args, U64.literal(0)):
       case ok(flag2):
+        if text_eq(flag2, "--dump-theme"):
+          return true
+        end if
         return text_eq(flag2, "--dump-tab")
       case error(_):
         return false
@@ -678,7 +681,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                 case error(name):
                   return fail(name)
               end match
-              let _sub = make_text(main_col, "云母温润纸感 · 棱镜精密光学 · 磨玻璃液态磨砂（形状与动效独立）", U64.literal(3))
+              let _sub = make_text(main_col, "云母的细纹纸面、棱镜的几何切面、磨玻璃的半透明层次", U64.literal(3))
               let _top_div = sico.ui.divider(main_col)
               match sico.ui.tabs(main_col):
                 case ok(tabs):
@@ -690,19 +693,65 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                   let cur_accent = U64.literal(0)
                   let cur_mat = U64.literal(0)
 
+                  // The host theme is not readable by the guest. The exporter supplies
+                  // the same name to both sides for the overview selection indicators.
+                  match sico.list.get(input.arguments, U64.literal(0)):
+                    case ok(mode):
+                      let select_theme = text_eq(mode, "--dump-theme")
+                      if text_eq(mode, "--initial-theme"):
+                        set select_theme = true
+                      end if
+                      if select_theme:
+                        if U64.equal(sico.list.length(input.arguments), U64.literal(2)):
+                          match sico.list.get(input.arguments, U64.literal(1)):
+                            case ok(theme_arg):
+                              if text_eq(theme_arg, "cobalt-mica"):
+                                set cur_accent = U64.literal(1)
+                              end if
+                              if text_eq(theme_arg, "cobalt-prism"):
+                                set cur_accent = U64.literal(1)
+                                set cur_mat = U64.literal(1)
+                              end if
+                              if text_eq(theme_arg, "cobalt-glass"):
+                                set cur_accent = U64.literal(1)
+                                set cur_mat = U64.literal(2)
+                              end if
+                              if text_eq(theme_arg, "terracotta-glass"):
+                                set cur_mat = U64.literal(2)
+                              end if
+                              if text_eq(theme_arg, "terracotta-prism"):
+                                set cur_mat = U64.literal(1)
+                              end if
+                              if text_eq(theme_arg, theme_name_for(cur_accent, cur_mat)):
+                                let _theme = sico.ui.set_theme(theme_arg)
+                              else:
+                                return fail("invalid-theme")
+                              end if
+                            case error(_):
+                              return fail("missing-theme")
+                          end match
+                        else:
+                          return fail("invalid-theme-arguments")
+                        end if
+                      end if
+                    case error(_):
+                      let _initial = sico.ui.set_theme(theme_name_for(cur_accent, cur_mat))
+                  end match
+
                   // ---- Tab 0: 总览 · 三材质全控件直观对比 ----
                   match sico.ui.column(tabs):
                     case ok(tab_overview):
                       let _lbl0 = sico.ui.set_text(tab_overview, "总览")
                       match sico.ui.card(tab_overview):
                         case ok(tsw):
-                          let _tswt = make_text(tsw, "主题切换 · 双主色 × 三材质", U64.literal(2))
+                          let _tswt = make_text(tsw, "选择主题色与材质", U64.literal(2))
                           let _tswd = sico.ui.divider(tsw)
                           match sico.ui.row(tsw):
                             case ok(tsw_row):
                               match sico.ui.radio_group(tsw_row, sico.text.split_lines("陶土橘\n钴蓝")):
                                 case ok(rga):
                                   set rg_accent_id = rga
+                                  let _accent_sel = sico.ui.set_selected(rga, cur_accent)
                                 case error(name):
                                   return fail(name)
                               end match
@@ -710,6 +759,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                               match sico.ui.radio_group(tsw_row, sico.text.split_lines("云母\n棱镜\n磨玻璃")):
                                 case ok(rgm):
                                   set rg_mat_id = rgm
+                                  let _material_sel = sico.ui.set_selected(rgm, cur_mat)
                                 case error(name):
                                   return fail(name)
                               end match
@@ -723,13 +773,13 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                         case ok(hero):
                           match sico.ui.row(hero):
                             case ok(hrow):
-                              match sico.ui.button_role(hrow, "主按钮", ui_role.primary):
+                              match sico.ui.button_role(hrow, "基础控件", ui_role.primary):
                                 case ok(hbtn1):
                                   set hbtn1_id = hbtn1
                                 case error(name):
                                   return fail(name)
                               end match
-                              match sico.ui.button_role(hrow, "次按钮", ui_role.secondary):
+                              match sico.ui.button_role(hrow, "设计令牌", ui_role.secondary):
                                 case ok(hbtn2):
                                   set hbtn2_id = hbtn2
                                 case error(name):
@@ -779,7 +829,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                           match sico.ui.slider(hero, I64.literal(0), I64.literal(100), I64.literal(62)):
                             case ok(sl0):
                               let _sv0 = sico.ui.set_value(sl0, I64.literal(62))
-                              let _ti0 = sico.ui.text_input(hero, "点击输入或切换左侧菜单体验三材质造型...")
+                              let _ti0 = sico.ui.text_input(hero, "在这里输入文字，对比不同材质下的输入框")
                             case error(name):
                               return fail(name)
                           end match
@@ -818,7 +868,8 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                         return ok(ScriptOutput(stdout: sico.text.encode("gallery-v2-dump-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
                       end if
                       let stop = ""
-                      while U64.equal(sico.text.length(stop), U64.literal(0)):
+                      let running = true
+                      while running:
                         match sico.ui.wait_event(U64.literal(1000)):
                           case some(event):
                             match event:
@@ -869,6 +920,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                               case ui_event.toggle(_):
                                 set stop = present()
                             end match
+                            set running = U64.equal(sico.text.length(stop), U64.literal(0))
                           case none:
                         end match
                       end while

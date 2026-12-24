@@ -157,7 +157,10 @@ public static class RunnerFixture {
     if ($gv2ThemeIdx -lt 0 -or $gv2ThemeIdx + 1 -ge $gv2Args.Count -or $gv2Args[$gv2ThemeIdx + 1] -cne 'cobalt-glass') {
         throw "gallery-v2 --theme cobalt-glass missing: $($gv2Args -join ' ')"
     }
-    Write-Output '[PASS] gallery-v2 --theme forwarding'
+    if (($gv2Args[-3..-1] -join ' ') -cne '-- --initial-theme cobalt-glass') {
+        throw "gallery-v2 selection does not match the host theme: $($gv2Args -join ' ')"
+    }
+    Write-Output '[PASS] gallery-v2 --theme forwarding and guest selection'
 
     & powershell -NoProfile -ExecutionPolicy Bypass -File $runApp -App data-viewer -Theme cobalt-mica -NoShow -SicoRoot $sicoRoot | Out-Null
     Assert-Equal -Expected 0 -Actual $LASTEXITCODE -Name 'data-viewer fixture launch'

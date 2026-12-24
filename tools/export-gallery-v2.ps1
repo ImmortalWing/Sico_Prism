@@ -99,7 +99,7 @@ try {
     & $sico build --profile script-v0 $src -o $wasm
     if ($LASTEXITCODE -ne 0) { throw "gallery-v2 build failed: $LASTEXITCODE" }
 
-    & $sicoApp pack --script --app-id dev.sico.gallery-v2 --app-version 0.2.0 --dev-sign $wasm -o $sapp
+    & $sicoApp pack --script --fuel 10000000 --app-id dev.sico.gallery-v2 --app-version 0.2.0 --dev-sign $wasm -o $sapp
     if ($LASTEXITCODE -ne 0) { throw "gallery-v2 pack failed: $LASTEXITCODE" }
 
     if ((Get-FileHash $sapp).Hash -cne (Get-FileHash $packageFile).Hash) {
@@ -143,7 +143,7 @@ try {
         $d2 = Join-Path $work ($f.File + '.2.bgra')
         $desktop = $f.Tab.StartsWith('--dump-')
         $expected = if ($desktop) { 'gallery-v2-desktop-dump-ok' } else { 'gallery-v2-dump-ok' }
-        $appArgs = if ($desktop) { $f.Tab } else { '--dump-tab'; $f.Tab }
+        $appArgs = if ($desktop) { $f.Tab } elseif ($f.Tab -eq '0') { '--dump-theme'; $f.Theme } else { '--dump-tab'; $f.Tab }
         $r1 = Invoke-Runner (@('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--dump-frame', $d1, $wasm, '--') + $appArgs)
         if ($r1.ExitCode -ne 0) { throw "dump1 failed for $($f.File): exit=$($r1.ExitCode) $($r1.Stderr)" }
         $r2 = Invoke-Runner (@('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--dump-frame', $d2, $wasm, '--') + $appArgs)
