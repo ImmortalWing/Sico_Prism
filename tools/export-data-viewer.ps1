@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   Build `apps/data-viewer/data-viewer.sico` against signed `csv_io.sapp` + `dataframe.sapp`,
-  verify default-deny (no `--grant-ui` exits 121), and export 3 deterministic `960x640`
+  verify default-deny (no `--grant-ui` exits 121), and export 4 deterministic `960x640`
   reference PNGs under `reference/data-viewer/`.
 #>
 [CmdletBinding()]
@@ -55,7 +55,7 @@ function Invoke-Runner {
         -RedirectStandardInput $emptyIn -RedirectStandardOutput $stdout -RedirectStandardError $stderr `
         -Wait -PassThru -NoNewWindow
     $errText = if (Test-Path -LiteralPath $stderr) { Get-Content -Raw $stderr } else { '' }
-    return [pscustomobject]@{ ExitCode = $proc.ExitCode; Stderr = $errText }
+    return [pscustomobject]@{ ExitCode = $proc.ExitCode; Stderr = $errText; Stdout = [IO.File]::ReadAllText($stdout) }
 }
 
 function Convert-BgraToPng {
@@ -106,6 +106,7 @@ try {
     $frames = @(
         @{ File = 'tab0-overview-cobalt-mica.png';     Theme = 'cobalt-mica';     AppArgs = @('--dump-tab', '0'); Desc = 'Tab 0 数据概览（校验/有效行比例/高分排序）· Cobalt + Mica' },
         @{ File = 'tab1-grouped-cobalt-prism.png';     Theme = 'cobalt-prism';    AppArgs = @('--dump-tab', '1'); Desc = 'Tab 1 分组统计（count/sum/min/max）· Cobalt + Prism' },
+        @{ File = 'tab2-raw-cobalt-mica.png'; Theme = 'cobalt-mica'; AppArgs = @('--dump-tab', '2'); Desc = 'Tab 2 原始与校验 · Cobalt + Mica' },
         @{ File = 'error-invalid-csv.png';             Theme = 'terracotta-mica'; AppArgs = @('--dump-error');    Desc = 'Fail-Closed 拒绝视图（csv.invalid-quote）· Terracotta + Mica' }
     )
 
@@ -120,12 +121,16 @@ try {
     foreach ($f in $frames) {
         $d1 = Join-Path $work ($f.File + '.1.bgra')
         $d2 = Join-Path $work ($f.File + '.2.bgra')
+        $expected = if ($f.AppArgs[0] -eq '--dump-error') { 'data-viewer-error-ok:csv.invalid-quote' } else { 'data-viewer-dump-ok' }
         $baseArgs = @('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--package', $csvSapp, '--package', $dfSapp)
         $r1 = Invoke-Runner ($baseArgs + @('--dump-frame', $d1, $wasm, '--') + $f.AppArgs)
         if ($r1.ExitCode -ne 0) { throw "dump1 failed for $($f.File): exit=$($r1.ExitCode) $($r1.Stderr)" }
         $r2 = Invoke-Runner ($baseArgs + @('--dump-frame', $d2, $wasm, '--') + $f.AppArgs)
         if ($r2.ExitCode -ne 0) { throw "dump2 failed for $($f.File): exit=$($r2.ExitCode) $($r2.Stderr)" }
 
+        if ($r1.Stdout -cne $expected -or $r2.Stdout -cne $expected) {
+            throw "UNEXPECTED_VIEW file=$($f.File) expected=$expected actual=$($r1.Stdout),$($r2.Stdout)"
+        }
         $h1 = (Get-FileHash -LiteralPath $d1 -Algorithm SHA256).Hash.ToLowerInvariant()
         $h2 = (Get-FileHash -LiteralPath $d2 -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($h1 -cne $h2) { throw "OFFLINE_NONDETERMINISTIC file=$($f.File) run1=$h1 run2=$h2" }
@@ -138,25 +143,25 @@ try {
     }
 
     $readmeLines = @(
-        '# Data Viewer 参考帧（Phase D4 · `csv-io@1.0.0` + `dataframe@1.0.0` + `ui@2.0.0`）',
+        '# Data Viewer 参考帧（`csv-io@1.0.0` + `dataframe@1.0.0` + `ui@2.0.0`）',
         '',
         '本目录由 `tools/export-data-viewer.ps1` 通过双进程无头 `--dump-frame` 生成，每张帧均校验两次独立进程 BGRA8 逐字节一致。',
         '',
-        '- **证据主机**：`' + $env:COMPUTERNAME + '`（Windows x64，`offline-96` 确定性离屏帧）',
-        '- **工具链**：编译器 `' + $CompilerToolchain + '` / runner `' + $RunnerToolchain + '`',
-        '- **sico HEAD**：`' + $sicoHead + '`',
+        ('- **证据主机**：`' + $env:COMPUTERNAME + '`（Windows x64，`offline-96` 确定性离屏帧）'),
+        ('- **工具链**：编译器 `' + $CompilerToolchain + '` / runner `' + $RunnerToolchain + '`'),
+        ('- **sico HEAD**：`' + $sicoHead + '`'),
         '- **二进制与包 SHA-256**：',
-        '  - `sico.exe`: `' + $sicoHash + '`',
-        '  - `sico-runner.exe`: `' + $runnerHash + '`',
-        '  - `apps/data-viewer/data-viewer.wasm`: `' + $wasmHash + '`',
-        '  - `apps/data-viewer/pkgs/csv_io.sapp`: `' + $csvHash + '`',
-        '  - `apps/data-viewer/pkgs/dataframe.sapp`: `' + $dfHash + '`',
+        ('  - `sico.exe`: `' + $sicoHash + '`'),
+        ('  - `sico-runner.exe`: `' + $runnerHash + '`'),
+        ('  - `apps/data-viewer/data-viewer.wasm`: `' + $wasmHash + '`'),
+        ('  - `apps/data-viewer/pkgs/csv_io.sapp`: `' + $csvHash + '`'),
+        ('  - `apps/data-viewer/pkgs/dataframe.sapp`: `' + $dfHash + '`'),
         '- **默认拒绝校验**：不传 `--grant-ui` 运行 `data-viewer.wasm` 实测 `exit=121`。',
         '',
         '## 生成命令',
         '',
         '```powershell',
-        'powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-data-viewer.ps1',
+        'pwsh -NoProfile -File tools/export-data-viewer.ps1',
         '```',
         '',
         '## 帧清单与哈希',
@@ -167,7 +172,7 @@ try {
         '',
         '## 目视审核',
         '',
-        '- 所有 3 张 PNG 经图像读取逐张核对（见交付报告）。'
+        '- 待人工审核。'
     )
     $readmePath = Join-Path $OutDir 'README.md'
     [System.IO.File]::WriteAllText($readmePath, ($readmeLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))

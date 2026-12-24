@@ -70,8 +70,7 @@ end record
 /// The header is read in the **I64 view** (`sico.bytes.at` + `I64.shl` /
 /// `I64.bit_or`) and converted with `sico.u64.from_i64`. Pixels start after
 /// the 16-byte header; encoded output is size-checked before `fs.write`.
-/// The write is buffered but not atomic, so cancellation before write leaves
-/// no output while a host I/O failure during write remains a named residual.
+/// The host commits a complete file via atomic replacement.
 ///
 /// `ui-smoke` bounds the event loop for automation; interactive mode runs
 /// until the window closes and migrates to `wait_event` with ui@1.1.
@@ -80,8 +79,12 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
     match sico.list.get(input.arguments, U64.literal(0)):
       case ok(command):
         if I64.equal(sico.text.compare(command, "--convert"), I64.literal(0)):
-          let direct_result = convert_arguments(input.arguments)
-          return ok(ScriptOutput(stdout: sico.text.encode(direct_result), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+          match convert_arguments(input.arguments):
+            case ok(saved):
+              return ok(ScriptOutput(stdout: sico.text.encode(saved), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+            case error(reason):
+              return fail(reason)
+          end match
         end if
         if I64.equal(sico.text.compare(command, "--dump-preview"), I64.literal(0)):
           return dump_preview_arguments(input.arguments)
@@ -334,31 +337,31 @@ function dump_preview_path(mode: Text, input_path: Text) returns Result[ScriptOu
   end match
 end function
 
-function convert_arguments(arguments: List[Text]) returns Text:
+function convert_arguments(arguments: List[Text]) returns Result[Text, Text]:
   match sico.list.get(arguments, U64.literal(1)):
     case ok(input_path):
       match sico.list.get(arguments, U64.literal(2)):
         case ok(output_path):
           return convert_paths(input_path, output_path)
         case error(_):
-          return "arguments: index 2"
+          return error("arguments: index 2")
       end match
     case error(_):
-      return "arguments: index 1"
+      return error("arguments: index 1")
   end match
 end function
 
-function convert_paths(input_path: Text, output_path: Text) returns Text:
+function convert_paths(input_path: Text, output_path: Text) returns Result[Text, Text]:
   match sico.fs.read(input_path):
     case ok(bytes):
       match image_codec.decode_png(bytes):
         case ok(decoded):
           return encode_and_write(decoded, output_path)
         case error(name):
-          return sico.text.concat("decode: ", name)
+          return error(sico.text.concat("decode: ", name))
       end match
     case error(name):
-      return sico.text.concat("read: ", name)
+      return error(sico.text.concat("read: ", name))
   end match
 end function
 
@@ -368,13 +371,18 @@ function re_encode(decoded: Bytes) returns Text:
       if U64.equal(sico.text.length(save_path), U64.literal(0)):
         return "cancelled"
       end if
-      return encode_and_write(decoded, save_path)
+      match encode_and_write(decoded, save_path):
+        case ok(saved):
+          return saved
+        case error(reason):
+          return reason
+      end match
     case error(name):
       return sico.text.concat("save: ", name)
   end match
 end function
 
-function encode_and_write(decoded: Bytes, save_path: Text) returns Text:
+function encode_and_write(decoded: Bytes, save_path: Text) returns Result[Text, Text]:
   let w = le_header(decoded, U64.literal(0))
   let h = le_header(decoded, U64.literal(8))
   let width = sico.u64.from_i64(w)
@@ -386,21 +394,21 @@ function encode_and_write(decoded: Bytes, save_path: Text) returns Text:
           if U64.less_than(sico.bytes.length(encoded), U64.literal(8388609)):
             return write_encoded(save_path, encoded)
           end if
-          return "write: encoded output exceeds 8 MiB"
+          return error("write: encoded output exceeds 8 MiB")
         case error(name):
-          return sico.text.concat("encode: ", name)
+          return error(sico.text.concat("encode: ", name))
       end match
     case error(_):
-      return "slice: decoded payload bounds"
+      return error("slice: decoded payload bounds")
   end match
 end function
 
-function write_encoded(save_path: Text, encoded: Bytes) returns Text:
+function write_encoded(save_path: Text, encoded: Bytes) returns Result[Text, Text]:
   match sico.fs.write(save_path, encoded):
     case ok(_):
-      return sico.text.concat("saved: ", save_path)
+      return ok(sico.text.concat("saved: ", save_path))
     case error(name):
-      return sico.text.concat("write: ", name)
+      return error(sico.text.concat("write: ", name))
   end match
 end function
 

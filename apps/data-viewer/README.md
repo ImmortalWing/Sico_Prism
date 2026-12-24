@@ -1,4 +1,6 @@
-# Sico Prism Data Viewer（数据生态 Phase D4）
+# Sico Prism Data Viewer
+
+本目录包含两个独立入口。[stocktake.sico](./stocktake.sico) 的库存盘点格式与运行命令见[首页](../../README.md)。下文介绍 data-viewer.sico 的团队成绩看板。点击“查看规范 CSV”可切换到第三页，数据仅供预览。
 
 外部消费应用：在 `ui@2.0.0` 原生 Direct2D 桌面界面中直接消费 `../sico` 产出的纯 Sico 版本化包 `sico:user/csv-io@1.0.0` 与 `sico:user/dataframe@1.0.0`（通过 `sico-lock.json` 固定 SHA-256，零宿主 I/O 权限）。
 
@@ -12,8 +14,8 @@
 ## 运行与导出
 
 ```powershell
-# 编译并导出 3 张双进程确定性参考帧（含 default-deny exit=121 校验）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-data-viewer.ps1
+# 编译并导出 4 张双进程确定性参考帧（含 default-deny exit=121 校验）
+pwsh -NoProfile -File tools/export-data-viewer.ps1
 ```
 
 单向边界：`sico` 主仓库不反向依赖 `Sico_Prism`。

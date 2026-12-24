@@ -1,11 +1,17 @@
 [CmdletBinding()]
 param()
 
+# Add-Type can emit standalone fixture EXEs only in Windows PowerShell.
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    $desktop = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    Write-Output 'Using Windows PowerShell for Add-Type executable fixtures.'
+    & $desktop -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    exit $LASTEXITCODE
+}
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$prismRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
-$runApp = Join-Path $prismRoot 'tools\run-app.ps1'
 $testRoot = Join-Path $env:TEMP ("sico-prism-run-app-test-{0}" -f $PID)
 
 function Assert-Equal {
@@ -27,19 +33,26 @@ if (Test-Path -LiteralPath $testRoot) {
 
 try {
     $sicoRoot = Join-Path $testRoot 'sico'
+    # Keep fake 1-byte builds out of the real applications.
+    $prismRoot = Join-Path $testRoot 'prism'
+    $runApp = Join-Path $prismRoot 'tools\run-app.ps1'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $runApp) -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'run-app.ps1') -Destination $runApp
+    foreach ($app in 'converter','data-viewer','gallery-v2') {
+        $fixture = Join-Path $prismRoot "apps\$app"
+        New-Item -ItemType Directory -Path "$fixture\pkgs" -Force | Out-Null
+        Set-Content -LiteralPath "$fixture\$app.sico" -Value '// test fixture'
+        Set-Content -LiteralPath "$fixture\pkgs\unused.sapp" -Value 'unrelated'
+    }
+    foreach ($name in 'csv_io','dataframe') {
+        Set-Content -LiteralPath "$prismRoot\apps\data-viewer\pkgs\$name.sapp" -Value 'fixture'
+    }
     $appDir = Join-Path $prismRoot 'apps\converter'
     $releaseDir = Join-Path $sicoRoot 'target\release'
     $runnerDir = Join-Path $sicoRoot 'runner\sico-runner\target\debug'
     New-Item -ItemType Directory -Force -Path $releaseDir, $runnerDir, $appDir | Out-Null
-    $sourcePath = Join-Path $appDir 'converter.sico'
-    if (-not (Test-Path -LiteralPath $sourcePath)) {
-        Set-Content -LiteralPath $sourcePath -Value '// test fixture' -NoNewline
-    }
     $packagePath = Join-Path $appDir 'pkgs\image_codec.sapp'
-    if (-not (Test-Path -LiteralPath $packagePath)) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $packagePath) | Out-Null
-        Set-Content -LiteralPath $packagePath -Value 'fixture' -NoNewline
-    }
+    Set-Content -LiteralPath $packagePath -Value 'fixture'
 
     $sicoSource = @'
 using System;
@@ -95,9 +108,8 @@ public static class RunnerFixture {
     if ($packageIndex -lt 0 -or $packageIndex + 1 -ge $runnerArgs.Count) {
         throw "converter package argument missing: $($runnerArgs -join ' ')"
     }
-    $innerComponent = $runnerArgs[$packageIndex + 1]
-    if ($innerComponent -notmatch 'sico_prism_converter_\d+_inner\.wasm$') {
-        throw "converter did not pass the extracted inner component: $innerComponent"
+    if ($runnerArgs[$packageIndex + 1] -ne $packagePath) {
+        throw "converter must pass the pinned .sapp to the runner: $($runnerArgs[$packageIndex + 1])"
     }
     if ($runnerArgs -notcontains '--fs-read-root' -or $runnerArgs -notcontains '--fs-write-root') {
         throw "converter filesystem grants missing: $($runnerArgs -join ' ')"
@@ -135,12 +147,13 @@ public static class RunnerFixture {
     }
     Write-Output '[PASS] stale runner rejection'
 
-    # Restore runner timestamp and test gallery-v2 / data-viewer theme & multi-.sapp extraction.
+    # Restore runner timestamp and test gallery-v2 / data-viewer theme & package identity.
     $runnerExeItem.LastWriteTime = (Get-Date).AddMinutes(1)
     & powershell -NoProfile -ExecutionPolicy Bypass -File $runApp -App gallery-v2 -Theme cobalt-glass -NoShow -SicoRoot $sicoRoot | Out-Null
     Assert-Equal -Expected 0 -Actual $LASTEXITCODE -Name 'gallery-v2 fixture launch'
     $gv2Args = @(Get-Content -LiteralPath $argsPath)
     $gv2ThemeIdx = [Array]::IndexOf($gv2Args, '--theme')
+    if ($gv2Args -contains '--package') { throw 'unrelated gallery package forwarded' }
     if ($gv2ThemeIdx -lt 0 -or $gv2ThemeIdx + 1 -ge $gv2Args.Count -or $gv2Args[$gv2ThemeIdx + 1] -cne 'cobalt-glass') {
         throw "gallery-v2 --theme cobalt-glass missing: $($gv2Args -join ' ')"
     }
@@ -157,7 +170,8 @@ public static class RunnerFixture {
     for ($i = 0; $i -lt $dvArgs.Count - 1; $i++) {
         if ($dvArgs[$i] -eq '--package') { $dvPkgPaths += $dvArgs[$i + 1] }
     }
-    if ($dvPkgPaths.Count -lt 2 -or (@($dvPkgPaths | Select-Object -Unique).Count -lt 2)) {
+    $expectedPkgs = @('csv_io', 'dataframe') | ForEach-Object { Join-Path $prismRoot "apps\data-viewer\pkgs\$_.sapp" }
+    if ($dvPkgPaths.Count -ne 2 -or (Compare-Object $expectedPkgs $dvPkgPaths)) {
         throw "data-viewer did not forward two distinct --package paths: $($dvArgs -join ' ')"
     }
     Write-Output '[PASS] data-viewer --theme and multi-.sapp --package forwarding'

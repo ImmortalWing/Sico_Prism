@@ -1,6 +1,14 @@
 [CmdletBinding()]
 param()
 
+# Add-Type can emit standalone fixture EXEs only in Windows PowerShell.
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    $desktop = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    Write-Output 'Using Windows PowerShell for Add-Type executable fixtures.'
+    & $desktop -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    exit $LASTEXITCODE
+}
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Add-Type -AssemblyName System.Drawing

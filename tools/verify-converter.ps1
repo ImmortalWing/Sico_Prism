@@ -68,7 +68,7 @@ function Invoke-Convert {
 function Assert-NoOutput {
     param([string]$Name, [string]$ExpectedText, [string]$InputName, [string]$OutputName, [switch]$Cancel)
     $result = Invoke-Convert -InputName $InputName -OutputName $OutputName -Cancel:$Cancel
-    if ($result.Text -notmatch $ExpectedText) {
+    if ($result.Exit -ne 1 -or $result.Text -notmatch $ExpectedText) {
         throw "$Name missing typed outcome '$ExpectedText': exit=$($result.Exit) $($result.Text)"
     }
     if (Test-Path -LiteralPath $result.Output) {
@@ -153,7 +153,7 @@ try {
     Write-Output "CONVERTER_CASE_OK name=cancellation outcome=typed output=$cancelState"
 
     $saveFailure = Invoke-Convert -InputName 'input.png' -OutputName 'missing\out.png'
-    if ($saveFailure.Text -notmatch 'write:') {
+    if ($saveFailure.Exit -ne 1 -or $saveFailure.Text -notmatch 'write:') {
         throw "save-path failure missing typed write outcome: $($saveFailure.Text)"
     }
     if (Test-Path -LiteralPath $saveFailure.Output) { throw 'save-path failure produced output' }
@@ -161,7 +161,7 @@ try {
 
     $repeat1 = Invoke-Convert -InputName 'input.png' -OutputName 'repeat-1.png'
     $repeat2 = Invoke-Convert -InputName 'input.png' -OutputName 'repeat-2.png'
-    if ($repeat1.Text -notmatch 'saved:' -or $repeat2.Text -notmatch 'saved:') {
+    if ($repeat1.Exit -ne 0 -or $repeat2.Exit -ne 0 -or $repeat1.Text -notmatch 'saved:' -or $repeat2.Text -notmatch 'saved:') {
         throw "repeat conversion failed: $($repeat1.Text) / $($repeat2.Text)"
     }
     $hash1 = (Get-FileHash -LiteralPath $repeat1.Output -Algorithm SHA256).Hash
@@ -172,7 +172,7 @@ try {
     for ($sample = 0; $sample -lt 3; $sample++) {
         $name = "batch-$sample.png"
         $batch = Invoke-Convert -InputName 'input.png' -OutputName $name
-        if ($batch.Text -notmatch 'saved:' -or -not (Test-Path -LiteralPath $batch.Output)) {
+        if ($batch.Exit -ne 0 -or $batch.Text -notmatch 'saved:' -or -not (Test-Path -LiteralPath $batch.Output)) {
             throw "batch sample $sample failed: $($batch.Text)"
         }
         $actual = (Get-FileHash -LiteralPath $batch.Output -Algorithm SHA256).Hash

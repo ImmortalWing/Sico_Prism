@@ -2,36 +2,20 @@
 
 本目录由 `tools/export-gallery-v2.ps1` 通过双进程无头 `--dump-frame` 生成，每张帧均校验两次独立进程 BGRA8 逐字节一致。
 
-- **证据主机**：`
-SUN-NOTE
-`（Windows x64，`offline-96` 确定性离屏帧）
-- **工具链**：编译器 `
-1.100.0-x86_64-pc-windows-gnu
-` / runner `
-1.100.0-x86_64-pc-windows-gnu
-`
-- **sico HEAD**：`
-6419373
-`
+- **证据主机**：`SUN-NOTE`（Windows x64，`offline-96` 确定性离屏帧）
+- **工具链**：编译器 `1.100.0-x86_64-pc-windows-gnu` / runner `1.100.0-x86_64-pc-windows-gnu`
+- **sico HEAD**：`b75edea`
 - **二进制 SHA-256**：
-  - `sico.exe`: `
-0111fd0a5bd5d8d378c2fd4d0d3f31611f32f65fa08887d718f1e51223262477
-`
-  - `sico-runner.exe`: `
-829f3e79fb52b29f27f7fac5f08af575204141f732dbb4621c681d75ae68a136
-`
-  - `apps/gallery-v2/gallery-v2.wasm`: `
-3100a8dd10ec8acdbbcd7a86aa5896c11d40ed5eaa8533cf0ddc7ed13701dbee
-`
-  - `apps/gallery-v2/gallery-v2.sapp`: `
-56314058a2080b141a9ef628fe66af13caa20fbfe54ee8e37534a88f67e7fb6a
-`
+  - `sico.exe`: `185b5ab4b865f639c62bae3f5ae99e17b049d358bd60b9fa586ee450ef81a064`
+  - `sico-runner.exe`: `60155f3e94e7f2530e32b9f6fe802fe6bdda64697ef1f0078bf5ac3c2e5e42d7`
+  - `apps/gallery-v2/gallery-v2.wasm`: `35477c9c45370e515104854d9f71cd0170b5531ba69eb5034ac2a0e528112818`
+  - `apps/gallery-v2/gallery-v2.sapp`: `0ebd2114901c34a739162171c29022f657c293bf9ca06361f9cd1eeedee603fb`
 - **默认拒绝校验**：不传 `--grant-ui` 运行 `gallery-v2.wasm` 实测 `exit=121`。
 
 ## 生成命令
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-gallery-v2.ps1
+pwsh -NoProfile -File tools/export-gallery-v2.ps1
 ```
 
 ## 帧清单与哈希
@@ -47,9 +31,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-gallery-v2.ps1
 | `tab2-layout.png` | Tab 2 布局与滚动 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `da9aaa193f33cff3c1ccc9d5de2bd97f137b44493524b113315f8a76aeb384a5` | `2bc121fa7d7cfeb891251821e3effa9c329f7e7e51730bc4fa2130985af76304` |
 | `tab3-feedback.png` | Tab 3 反馈与媒体 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `763478742ecfd8f81e5cdef2f932c33ccc40fd954fa52f1eed28fd553bd0ec2c` | `d3320a6b4712cd605398faad0c8d4ef3d691565a5d35d9ddfe234ea285c34756` |
 | `tab4-tokens.png` | Tab 4 设计令牌 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `c8b49f8360d572aa86a51c966d44be5d4a05113d60c0c032c5d75f05ddf009ae` | `1589fd9369ae7bf93153623a1744257eb6870b938cb76b6b5a71a61bfeb2fa9c` |
-| `desktop-controls-cobalt-mica.png` | `--dump-desktop` · TreeView / Table / TextArea / Toast · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `b64d608adc3c4d47d454f019dd406ed8b6093a4f375d884ad0164c6adb6b6ea5` | `e399571dd10bfaa422e1005f3c1280e25426e638dff538c82a35a4d983b270a0` |
-| `overlay-modal-menu-cobalt-prism.png` | `--dump-overlays` · Modal / ContextMenu / Toast 叠加层 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `9f52b00fe1b4f11372694832be462ce2bc84253d0836d8d6c82b1ab77658f4e1` | `c0fe9ed49dc0ad139c517dec359a804decbdbc1eb6a0c604de5d83207761c683` |
+| `desktop-controls-cobalt-mica.png` | 桌面控件 · Cobalt + Mica | `960×640` | `offline-96` | `cobalt-mica` | `b64d608adc3c4d47d454f019dd406ed8b6093a4f375d884ad0164c6adb6b6ea5` | `e399571dd10bfaa422e1005f3c1280e25426e638dff538c82a35a4d983b270a0` |
+| `overlay-modal-menu-cobalt-prism.png` | 浮层 · Cobalt + Prism | `960×640` | `offline-96` | `cobalt-prism` | `9f52b00fe1b4f11372694832be462ce2bc84253d0836d8d6c82b1ab77658f4e1` | `c0fe9ed49dc0ad139c517dec359a804decbdbc1eb6a0c604de5d83207761c683` |
 
 ## 目视审核
+
+- 本次 11 张 PNG 与原清单对应图片的 SHA-256 全部相同。沿用原有目视审核记录。
 
 - 所有 9 张既有 PNG 与新增 2 张桌面控件参考帧（`desktop-controls-cobalt-mica.png`、`overlay-modal-menu-cobalt-prism.png`）经图像读取逐张核对：无单元格溢出、无徽章与 Toast 重叠、字体清晰（`Noto Sans SC` + 方案 1 配色）、Modal 遮罩与 ContextMenu 层级清晰。

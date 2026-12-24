@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-  Build and optionally run a Sico Prism reference app (gallery or converter).
+  Build and optionally run a Sico Prism reference app.
 
 .PARAMETER App
-  Target app name under ./apps/: 'gallery' or 'converter'.
+  Target app under ./apps/: gallery, gallery-v2, converter or data-viewer.
 
 .PARAMETER BuildOnly
   Only compile the .sico source to .wasm without launching sico-runner.
@@ -155,33 +155,17 @@ Assert-FreshBinary -Name 'sico-runner' -Path $runnerExe -SourceRoots @(
 )
 Write-BinaryIdentity -Name 'sico-runner' -Path $runnerExe -Head $sicoHead
 
-# Apps that declare `use pkg ... version N` need the runner to receive the
-# package's inner component via --package (the runner compiles raw component
-# bytes, not the .sapp archive). Detect pkgs/*.sapp next to the app source and
-# extract the signed inner component into a temp file, verifying its manifest
-# SHA-256. Gallery has no packages, so this is a no-op for it.
+# The compiler verifies the source lock at build time. Forward only the
+# declared packages to the runner for SAPP verification, never loose files.
 $packageArgs = @()
-$sappFiles = @(Get-ChildItem -LiteralPath (Join-Path $appDir 'pkgs') -Filter '*.sapp' -File -ErrorAction SilentlyContinue | Sort-Object Name)
-$extractedPkgs = @()
-if ($sappFiles.Count -gt 0) {
-    $extractTool = Join-Path $PSScriptRoot 'extract-package.ps1'
-    if (-not (Test-Path -LiteralPath $extractTool)) {
-        throw "App '$App' needs --package but the extraction tool is missing: $extractTool"
-    }
-    for ($i = 0; $i -lt $sappFiles.Count; $i++) {
-        $sapp = $sappFiles[$i]
-        $outName = if ($sappFiles.Count -eq 1) {
-            "sico_prism_{0}_{1}_inner.wasm" -f $App, $PID
-        }
-        else {
-            "sico_prism_{0}_{1}_{2}_inner.wasm" -f $App, $PID, $i
-        }
-        $extractedPkg = Join-Path $env:TEMP $outName
-        & $extractTool -Sapp $sapp.FullName -Out $extractedPkg
-        if ($LASTEXITCODE -ne 0) { throw "Failed to extract package component from '$($sapp.FullName)'." }
-        $extractedPkgs += $extractedPkg
-        $packageArgs += @('--package', $extractedPkg)
-    }
+$packages = switch ($App) {
+    'converter' { 'image_codec' }
+    'data-viewer' { 'csv_io'; 'dataframe' }
+}
+foreach ($name in $packages) {
+    $sapp = Join-Path $appDir "pkgs\$name.sapp"
+    if (-not (Test-Path -LiteralPath $sapp -PathType Leaf)) { throw "Missing package: $sapp" }
+    $packageArgs += @('--package', $sapp)
 }
 
 $argList = @('--json', '--grant-ui', '--fuel', "$Fuel") + $packageArgs
@@ -200,15 +184,10 @@ if (-not [string]::IsNullOrWhiteSpace($Mode)) {
 }
 
 $quotedArgs = ($argList | ForEach-Object { '"' + ($_ -replace '"', '\"') + '"' }) -join ' '
-Write-Output ("Running {0} via {1} (fuel={2}{3}) ..." -f $wasmPath, $runnerExe, $Fuel, $(if ($packageArgs.Count -gt 0) { ', package extracted' } else { '' }))
+Write-Output ("Running {0} via {1} (fuel={2}) ..." -f $wasmPath, $runnerExe, $Fuel)
 if ($NoShow) {
-    try {
-        & $runnerExe @argList
-        exit $LASTEXITCODE
-    }
-    finally {
-        foreach ($p in $extractedPkgs) { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
-    }
+    & $runnerExe @argList
+    exit $LASTEXITCODE
 }
 
 $emptyIn = Join-Path $env:TEMP ("sico_empty_stdin_{0}.tmp" -f $PID)
@@ -225,5 +204,4 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $emptyIn -ErrorAction SilentlyContinue
-    foreach ($p in $extractedPkgs) { Remove-Item -LiteralPath $p -ErrorAction SilentlyContinue }
 }

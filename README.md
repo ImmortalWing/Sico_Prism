@@ -1,77 +1,42 @@
 # Sico Prism
 
-**Sico Prism**（简称 **Prism**）是 Sico 原生桌面 UI 的视觉语言、组件设计体系以及配套的参考应用与视觉证据仓库。
-标语：**Code in. Interface out.**（让代码，清晰成面。）
+用 Sico 写一个能核对库存的程序，再看看同一套 CSV 包怎样支撑 Windows 原生数据看板。
 
-![Sico Prism UI Gallery](./reference/gallery/default.png)
+## 先运行库存盘点
 
-## 与主仓库 `sico` 的联动关系
+[盘点程序](./apps/data-viewer/stocktake.sico) 从标准输入读取[示例 CSV](./apps/data-viewer/stocktake.csv)，计算实盘数量与账面数量的差额。阅读时可以从 `reconcile` 开始，跟着一条记录看 `Count`、`Variance`、`match` 和 `Result` 怎样配合。程序只使用锁定的 CSV 包，无需向来宾授予文件或桌面权限。
 
-本仓库（`Sico_Prism`）与主仓库（`sico`）默认并列放置在同一父目录下（`../sico`）：
-
-- **`sico`（基座仓库）** 独立自包含，负责语言、编译器（`sico.exe`）、runner（`sico-runner.exe`）、`sico:script/ui@1` 能力面与 Direct2D/Win32 渲染器（`crates/sico-ui-renderer-d2d`，采用 `prism-v1` 令牌集），不反向依赖本仓库。
-- **`Sico_Prism`（上层设计系统与应用仓库）** 运行在 `sico` 基座之上，持有视觉设计真源（[`DESIGN.md`](./DESIGN.md)）、主干任务清单（[`STEPS.md`](./STEPS.md)）、参考应用（`apps/converter/`、`apps/gallery/`）、窗口抓帧工具与视觉参考帧（`reference/`）。
-
-核心文档入口：
-
-- 设计真源：[`DESIGN.md`](./DESIGN.md)
-- 主干任务：[`STEPS.md`](./STEPS.md)
-- 完成合同与验收标准：[`AGENTS.md`](./AGENTS.md)
-- 主仓库架构与踩坑汇总：[`../sico/docs/ARCHITECTURE-AND-PITFALLS.md`](../sico/docs/ARCHITECTURE-AND-PITFALLS.md)
-
-## 目录结构
-
-```text
-Sico_Prism/
-├── apps/
-│   ├── converter/         # PRJ-0001：GUI 格式转换器（Prism 参考应用）
-│   └── gallery/           # UI Gallery：覆盖 ui@1 全部 13 函数的控件集合演示
-├── reference/
-│   ├── baseline/          # prism-v1 渲染器 4 张基线参考帧（跨进程 SHA-256 校验）
-│   └── gallery/           # UI Gallery 4 张真实窗口参考帧（clean-room-consumer）
-├── tools/
-│   ├── run-app.ps1        # 一键构建并运行 gallery / converter 应用（自动抽取 --package）
-│   ├── extract-package.ps1 # 从 .sapp 抽取并校验内部 WebAssembly 组件（供 --package）
-│   ├── export-baseline.ps1 # 跨进程校验 frame_digest 并导出 baseline PNG
-│   ├── check-contrast.ps1 # 自动复核 DESIGN.md §3.2 全部 WCAG 对比度基线
-│   ├── show-capture.ps1   # 按 PID 显示隐藏窗口并用 PrintWindow 抓 client 区
-│   └── close-window.ps1   # 按 PID 发送 WM_CLOSE，让 runner 干净退出
-├── DESIGN.md
-├── STEPS.md
-└── AGENTS.md
-```
-
-## 快速命令
-
-在 `Sico_Prism` 根目录执行（假设 `../sico` 已构建 `sico.exe` 与 `sico-runner.exe`）：
+在 Windows x64 上使用 PowerShell 7。将两个仓库并排放置，在相邻的 `sico` 仓库按其工具链要求运行 `cargo build --locked -p sico-cli` 和 `cargo build --locked --manifest-path runner/sico-runner/Cargo.toml`。随后从本仓库根目录运行以下命令。
 
 ```powershell
-# 一键构建并运行 UI Gallery 控件集合演示（也可传 -App converter 或 -BuildOnly）
-.\tools\run-app.ps1 -App gallery
-
-# 另开终端抓帧并关闭
-.\tools\show-capture.ps1 -ProcessId <runner_pid> -Out .\reference\gallery\gallery-default.png
-.\tools\close-window.ps1 -ProcessId <runner_pid>
-
-# 一键导出 prism-v1 基线参考帧（含双进程 SHA-256 确定性比对）
-.\tools\export-baseline.ps1
-
-# 从 .sapp 抽取内部组件（run-app.ps1 对 converter 已自动执行）
-.\tools\extract-package.ps1 -Sapp .\apps\converter\pkgs\image_codec.sapp -Out "$env:TEMP\image_codec_inner.wasm"
-
-# 自动复核 DESIGN.md 全部 WCAG 对比度基线
-.\tools\check-contrast.ps1
+$wasm = Join-Path $env:TEMP ("stocktake-" + [guid]::NewGuid() + ".wasm")
+& ../sico/target/debug/sico.exe build --profile script-v0 -o $wasm ./apps/data-viewer/stocktake.sico
+if ($LASTEXITCODE) { throw "stocktake build failed" }
+Get-Content ./apps/data-viewer/stocktake.csv | & ../sico/runner/sico-runner/target/debug/sico-runner.exe --json --fuel 8000000000 --package ./apps/data-viewer/pkgs/csv_io.sapp $wasm
 ```
 
-在 `../sico` 目录执行联动验收：
+这三行分别对应盘亏 3 件、账实相符、盘盈 5 件。
+
+```csv
+sku,delta,status
+101,-3,short
+102,0,match
+103,5,over
+```
+
+输入表头为 `sku,book,counted`。三列均限 0 到 999999999 的十进制整数，多位数不带前导零。每个货号出现一次，最多 32 条数据、4096 字节。失败时程序以非零状态退出。运行 `pwsh -NoProfile -File ./tools/test-stocktake.ps1` 可检查示例、边界与错误输入。
+
+## 体验原生桌面
+
+[数据看板](./apps/data-viewer/README.md) 使用团队成绩数据，展示筛选、排序、分组与原文校验。它与上面的命令行盘点程序共用 CSV 包，两者输入格式不同。启动器为窗口显式启用 UI。
 
 ```powershell
-.\tools\verify.ps1 -Scope ui
+./tools/run-app.ps1 -App data-viewer -Theme cobalt-mica
+./tools/run-app.ps1 -App gallery-v2 -Theme cobalt-prism
 ```
 
-## 关键踩坑记录
+![CSV 数据概览](./reference/data-viewer/tab0-overview-cobalt-mica.png)
 
-1. **窗口默认隐藏且无 OS 标题**：`sico-ui-renderer-d2d` 只 `CreateWindowExW` 不调 `ShowWindow`，标题画在 client 区内。抓帧/关闭必须按 `-ProcessId` 定位并跳过 `"Default IME"`，且必须用 `PrintWindow(PW_CLIENTONLY | PW_RENDERFULLCONTENT)`（旧版 `CopyFromScreen` 已废弃）。
-2. **`gallery` 不是 `galaxy`**：演示应用目标是覆盖 `ui@1` 全部控件的 UI Gallery，早期误生成的螺旋星系脚本与产物已清理。**2026-12-15 确认：** `apps/galaxy/galaxy.wasm`（未跟踪遗留文件）已删除，`git ls-files apps/galaxy` 为空、全仓库无代码引用该 wasm，本仓库不再含 galaxy 产物。
-3. **跨仓库目录名统一**：仓库目录统一为 `Sico_Prism`（下划线），文档与脚本禁止硬编码个人机器盘符（如 `D:\SorftWare\...`）。
-4. **渲染器与合同现状**：`prism-v1` 令牌（`STEP-0716`）和图片等比缩放圆角预览（`STEP-0717`）已在主仓库落地；按钮主/次显式角色、键盘焦点、禁用状态、下拉框文本渲染与 `select` 事件派发仍待按合同补齐。
+- [控件画廊](./apps/gallery-v2/README.md)展示主题、交互控件与浮层。可直接浏览[画廊参考图](./reference/gallery-v2/README.md)。
+- [设计规范](./DESIGN.md)与[工具说明](./tools/README.md)记录主题和验证方式。
+- [PNG 转换器](./apps/converter/converter.sico)保留为文件选择、编解码和权限回归案例。[八个窗口状态](./reference/converter/README.md)可供对照。

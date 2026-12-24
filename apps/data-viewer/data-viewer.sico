@@ -702,6 +702,7 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
           match sico.ui.tabs(root):
             case ok(tabs):
               let b_grp_id = U64.literal(0)
+              let b_csv_id = U64.literal(0)
               // ---- Tab 0: 数据概览 ----
               match sico.ui.column(tabs):
                 case ok(tab0):
@@ -731,7 +732,12 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                       end match
                       match sico.ui.row(scard):
                         case ok(srow):
-                          let _b_ref = sico.ui.button_role(srow, "导出规范 CSV", ui_role.primary)
+                          match sico.ui.button_role(srow, "查看规范 CSV", ui_role.primary):
+                            case ok(b_csv):
+                              set b_csv_id = b_csv
+                            case error(name):
+                              return fail(name)
+                          end match
                           match sico.ui.button_role(srow, "查看分组统计", ui_role.secondary):
                             case ok(b_grp):
                               set b_grp_id = b_grp
@@ -830,15 +836,26 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                       case some(event):
                         match event:
                           case ui_event.closed:
-                            set stop = "closed"
+                            break
                           case ui_event.tab_change(idx):
                             let _dv_tab_set = sico.ui.set_active_tab(tabs, idx)
                             set stop = present()
                           case ui_event.click(cid):
+                            let target = U64.literal(0)
                             if U64.equal(cid, b_grp_id):
-                              let _dv_clk_tab = sico.ui.set_active_tab(tabs, U64.literal(1))
+                              set target = U64.literal(1)
                             end if
-                            set stop = present()
+                            if U64.equal(cid, b_csv_id):
+                              set target = U64.literal(2)
+                            end if
+                            if U64.less_than(U64.literal(0), target):
+                              match sico.ui.set_active_tab(tabs, target):
+                                case ok(_):
+                                  set stop = present()
+                                case error(name):
+                                  return fail(name)
+                              end match
+                            end if
                           case ui_event.select(_, _):
                             set stop = present()
                           case ui_event.focus(_):
@@ -855,6 +872,9 @@ function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
                       case none:
                     end match
                   end while
+                  if U64.less_than(U64.literal(0), sico.text.length(stop)):
+                    return fail(stop)
+                  end if
                   return ok(ScriptOutput(stdout: sico.text.encode("data-viewer-ok"), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
                 case error(name):
                   return fail(name)

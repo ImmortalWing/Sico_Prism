@@ -1,0 +1,215 @@
+record ScriptInput:
+  field arguments: List[Text]
+  field stdin: Bytes
+end record
+
+record ScriptOutput:
+  field stdout: Bytes
+  field stderr: Bytes
+  field exit_code: I64
+end record
+
+enum ScriptErrorCode:
+  case InvalidInput
+  case ResourceLimit
+  case DomainError
+  case Cancelled
+end enum
+
+record ScriptError:
+  field code: ScriptErrorCode
+  field message: Text
+end record
+
+interface CsvIo version 1:
+  function validate(data: Bytes) returns Result[Text, Text]
+  function canonical_emit(data: Bytes) returns Result[Bytes, Text]
+  function get_cell(data: Bytes, row: U64, col: U64) returns Result[Text, Text]
+  function row_count(data: Bytes) returns Result[Text, Text]
+  function col_count(data: Bytes) returns Result[Text, Text]
+end interface
+
+use pkg csv_io version 1 expose CsvIo
+
+// One count per numeric SKU. No host permissions. Publish only complete reports.
+record Count:
+  field book: I64
+  field counted: I64
+end record
+
+enum Variance:
+  case short
+  case balanced
+  case over
+end enum
+
+function classify(delta: I64) returns Variance:
+  if I64.less_than(delta, I64.literal(0)):
+    return Variance.short
+  end if
+  if I64.equal(delta, I64.literal(0)):
+    return Variance.balanced
+  end if
+  return Variance.over
+end function
+
+function report_line(sku: Text, item: Count) returns Result[Text, Text]:
+  match I64.checked_sub(item.counted, item.book):
+    case error(_):
+      return error("stocktake.overflow")
+    case ok(delta):
+      let prefix = sico.text.concat(sico.text.concat(sku, ","), sico.i64.to_text(delta))
+      match classify(delta):
+        case Variance.short:
+          return ok(sico.text.concat(prefix, ",short"))
+        case Variance.balanced:
+          return ok(sico.text.concat(prefix, ",match"))
+        case Variance.over:
+          return ok(sico.text.concat(prefix, ",over"))
+      end match
+  end match
+end function
+
+// All fields use canonical decimal notation with at most nine digits.
+function number(value: Text) returns Result[I64, Text]:
+  let raw = sico.text.encode(value)
+  let size = sico.bytes.length(raw)
+  if U64.equal(size, U64.literal(0)):
+    return error("stocktake.number")
+  end if
+  if U64.less_than(U64.literal(9), size):
+    return error("stocktake.number")
+  end if
+  if U64.less_than(U64.literal(1), size):
+    if sico.text.starts_with(value, "0"):
+      return error("stocktake.number")
+    end if
+  end if
+  let pos = U64.literal(0)
+  let total = I64.literal(0)
+  while U64.less_than(pos, size):
+    let code = sico.bytes.at(raw, pos, I64.literal(0))
+    if I64.less_than(code, I64.literal(48)):
+      return error("stocktake.number")
+    end if
+    if I64.less_than(I64.literal(57), code):
+      return error("stocktake.number")
+    end if
+    match I64.checked_mul(total, I64.literal(10)):
+      case error(_):
+        return error("stocktake.overflow")
+      case ok(scaled):
+        match I64.checked_add(scaled, code):
+          case error(_):
+            return error("stocktake.overflow")
+          case ok(next):
+            match I64.checked_sub(next, I64.literal(48)):
+              case ok(v):
+                set total = v
+              case error(_):
+                return error("stocktake.overflow")
+            end match
+        end match
+    end match
+    match U64.checked_add(pos, U64.literal(1)):
+      case ok(p):
+        set pos = p
+      case error(_):
+        return error("stocktake.overflow")
+    end match
+  end while
+  return ok(total)
+end function
+
+function quantity(data: Bytes, row: U64, col: U64) returns Result[I64, Text]:
+  match csv_io.get_cell(data, row, col):
+    case error(e):
+      return error(e)
+    case ok(cell):
+      return number(cell)
+  end match
+end function
+
+function reconcile(data: Bytes) returns Result[Text, Text]:
+  if U64.less_than(U64.literal(4096), sico.bytes.length(data)):
+    return error("stocktake.limit")
+  end if
+  let rows = U64.literal(0)
+  match csv_io.row_count(data):
+    case error(e):
+      return error(e)
+    case ok(count):
+      match number(count):
+        case error(e):
+          return error(e)
+        case ok(n):
+          set rows = sico.u64.from_i64(n)
+      end match
+  end match
+  if U64.less_than(rows, U64.literal(2)):
+    return error("stocktake.empty")
+  end if
+  if U64.less_than(U64.literal(33), rows):
+    return error("stocktake.limit")
+  end if
+  match csv_io.canonical_emit(data):
+    case error(e):
+      return error(e)
+    case ok(csv):
+      if sico.text.starts_with(sico.bytes.utf8_decode(csv), "sku,book,counted\n"):
+      else:
+        return error("stocktake.schema")
+      end if
+  end match
+  let lines = sico.text.split_lines("sku,delta,status")
+  let seen = "|"
+  let row = U64.literal(1)
+  while U64.less_than(row, rows):
+    let sku = ""
+    match quantity(data, row, U64.literal(0)):
+      case error(e):
+        return error(e)
+      case ok(id):
+        set sku = sico.i64.to_text(id)
+    end match
+    let key = sico.text.concat(sku, "|")
+    if sico.text.contains(seen, sico.text.concat("|", key)):
+      return error("stocktake.duplicate")
+    end if
+    set seen = sico.text.concat(seen, key)
+    let book = I64.literal(0)
+    match quantity(data, row, U64.literal(1)):
+      case error(e):
+        return error(e)
+      case ok(expected):
+        set book = expected
+    end match
+    match quantity(data, row, U64.literal(2)):
+      case error(e):
+        return error(e)
+      case ok(actual):
+        match report_line(sku, Count(book: book, counted: actual)):
+          case error(e):
+            return error(e)
+          case ok(line):
+            set lines = sico.list.append(lines, line)
+        end match
+    end match
+    match U64.checked_add(row, U64.literal(1)):
+      case ok(next_row):
+        set row = next_row
+      case error(_):
+        return error("stocktake.overflow")
+    end match
+  end while
+  return ok(sico.text.join(lines, "\n"))
+end function
+
+function main(input: ScriptInput) returns Result[ScriptOutput, ScriptError]:
+  match reconcile(input.stdin):
+    case ok(report):
+      return ok(ScriptOutput(stdout: sico.text.encode(report), stderr: sico.text.encode(""), exit_code: I64.literal(0)))
+    case error(reason):
+      return ok(ScriptOutput(stdout: sico.text.encode(""), stderr: sico.text.encode(reason), exit_code: I64.literal(1)))
+  end match
+end function

@@ -1,6 +1,8 @@
 # Prism tools
 
-- `run-app.ps1` builds and runs gallery or converter with fresh sibling binaries. It records binary SHA-256 and sibling HEAD, propagates the runner exit code, and grants converter only picker, its codec package, and the app-directory filesystem roots.
+- `test-stocktake.ps1` checks, compiles and runs the inventory example on Windows with PowerShell 7.
+- `export-data-viewer.ps1` and `export-gallery-v2.ps1` generate 4 and 11 deterministic frames. Set `-OutDir` to a scratch directory for review.
+- `run-app.ps1` builds and runs data-viewer, gallery-v2, gallery or converter with fresh sibling binaries. It records binary SHA-256 and sibling HEAD, propagates the runner exit code, and grants converter only picker, its codec package, and the app-directory filesystem roots.
 - `test-run-app.ps1` uses real temporary console executables to verify exit-code propagation, converter arguments, and stale-runner rejection.
 - `test-converter.ps1` compiles the real converter and verifies PNG re-encoding, byte-stable repeat, typed bad-signature refusal, and bounded Chinese UI smoke.
 - `verify-converter.ps1` runs the nine fail-closed acceptance cases with real source, runner, codec package, cancellation, and filesystem boundaries; success is `VERIFY_CONVERTER_OK cases=9`.

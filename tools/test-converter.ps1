@@ -57,14 +57,17 @@ try {
     [System.IO.File]::WriteAllBytes($bad, [byte[]]@(0, 1, 2, 3, 4, 5, 6, 7))
     $badOutput = Join-Path $testRoot 'bad-output.png'
     $badResult = @("" | & $runner @common -- --convert 'bad.png' 'bad-output.png')
-    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $badOutput)) {
-        throw 'bad signature produced an output file'
-    }
+    if ($LASTEXITCODE -ne 1) { throw "bad signature should exit 1, got $LASTEXITCODE" }
     if (($badResult -join "`n") -notmatch 'decode:') {
         throw "bad signature did not return a typed decode status: $($badResult -join "`n")"
     }
     if (Test-Path -LiteralPath $badOutput) { throw 'bad signature left an output file' }
-    Write-Output '[PASS] bad signature typed refusal without output'
+    $badRepeat = @("" | & $runner @common -- --convert 'bad.png' 'output-1.png')
+    if ($LASTEXITCODE -ne 1 -or ($badRepeat -join '') -notmatch 'decode:' -or
+        (Get-FileHash -LiteralPath $output1 -Algorithm SHA256).Hash -cne $hash1) {
+        throw 'bad input must fail and preserve the existing destination'
+    }
+    Write-Output '[PASS] bad signature exits 1 without creating or replacing output'
 
     $uiResult = @("" | & $runner @common -- 'ui-smoke')
     if ($LASTEXITCODE -ne 0) { throw "UI smoke failed: $($uiResult -join "`n")" }

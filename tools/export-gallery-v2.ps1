@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-  Export the 6 deterministic Gallery v2 (`ui@2.0.0`) reference frames under
+  Export the 11 deterministic Gallery v2 (`ui@2.0.0`) reference frames under
   `reference/gallery-v2/` with two-process offline `--dump-frame` SHA-256 verification.
 
 .DESCRIPTION
   Builds `apps/gallery-v2/gallery-v2.sico` via `../sico/target/debug/sico.exe`
   (`--profile script-v0`), verifies default-deny (no `--grant-ui` exits 121),
-  packs `apps/gallery-v2/gallery-v2.sapp` via `sico-app.exe pack --script --dev-sign`,
+  checks a temporary rebuild of `apps/gallery-v2/gallery-v2.sapp` via `sico-app.exe pack --script --dev-sign`,
   runs two independent headless `sico-runner.exe --dump-frame` processes per frame
   at 960x640 (offline-96), asserts byte-identical raw BGRA8 SHA-256 digests, writes
   PNGs and `reference/gallery-v2/README.md`.
@@ -41,7 +41,7 @@ foreach ($bin in @($sico, $sicoApp, $runner)) {
 $appDir = Join-Path $prismRoot 'apps\gallery-v2'
 $src = Join-Path $appDir 'gallery-v2.sico'
 $wasm = Join-Path $appDir 'gallery-v2.wasm'
-$sapp = Join-Path $appDir 'gallery-v2.sapp'
+$packageFile = Join-Path $appDir 'gallery-v2.sapp'
 $work = Join-Path $env:TEMP ("sico-prism-gallery-v2-{0}" -f $PID)
 if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $work | Out-Null
@@ -60,7 +60,7 @@ function Invoke-Runner {
         -RedirectStandardInput $emptyIn -RedirectStandardOutput $stdout -RedirectStandardError $stderr `
         -Wait -PassThru -NoNewWindow
     $errText = if (Test-Path -LiteralPath $stderr) { Get-Content -Raw $stderr } else { '' }
-    return [pscustomobject]@{ ExitCode = $proc.ExitCode; Stderr = $errText }
+    return [pscustomobject]@{ ExitCode = $proc.ExitCode; Stderr = $errText; Stdout = [IO.File]::ReadAllText($stdout) }
 }
 
 function Convert-BgraToPng {
@@ -95,13 +95,16 @@ function Convert-BgraToPng {
 
 try {
     if (Test-Path -LiteralPath $wasm) { Remove-Item -LiteralPath $wasm -Force }
-    if (Test-Path -LiteralPath $sapp) { Remove-Item -LiteralPath $sapp -Force }
+    $sapp = Join-Path $work 'gallery-v2.sapp'
     & $sico build --profile script-v0 $src -o $wasm
     if ($LASTEXITCODE -ne 0) { throw "gallery-v2 build failed: $LASTEXITCODE" }
 
     & $sicoApp pack --script --app-id dev.sico.gallery-v2 --app-version 0.2.0 --dev-sign $wasm -o $sapp
     if ($LASTEXITCODE -ne 0) { throw "gallery-v2 pack failed: $LASTEXITCODE" }
 
+    if ((Get-FileHash $sapp).Hash -cne (Get-FileHash $packageFile).Hash) {
+        throw 'Rebuilt gallery-v2.sapp differs from the checked-in application. Review the package before exporting.'
+    }
     $inspectOut = (& $sicoApp inspect $sapp | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) { throw "gallery-v2 inspect failed: $LASTEXITCODE" }
     Write-Output "GALLERY_V2_INSPECT_OK"
@@ -123,7 +126,9 @@ try {
         @{ File = 'tab1-controls.png';                  Theme = 'cobalt-mica';      Tab = '1'; Desc = 'Tab 1 基础控件 · Cobalt + Mica' },
         @{ File = 'tab2-layout.png';                    Theme = 'cobalt-mica';      Tab = '2'; Desc = 'Tab 2 布局与滚动 · Cobalt + Mica' },
         @{ File = 'tab3-feedback.png';                  Theme = 'cobalt-mica';      Tab = '3'; Desc = 'Tab 3 反馈与媒体 · Cobalt + Mica' },
-        @{ File = 'tab4-tokens.png';                    Theme = 'cobalt-mica';      Tab = '4'; Desc = 'Tab 4 设计令牌 · Cobalt + Mica' }
+        @{ File = 'tab4-tokens.png';                    Theme = 'cobalt-mica';      Tab = '4'; Desc = 'Tab 4 设计令牌 · Cobalt + Mica' },
+        @{ File = 'desktop-controls-cobalt-mica.png'; Theme = 'cobalt-mica'; Tab = '--dump-desktop'; Desc = '桌面控件 · Cobalt + Mica' },
+        @{ File = 'overlay-modal-menu-cobalt-prism.png'; Theme = 'cobalt-prism'; Tab = '--dump-overlays'; Desc = '浮层 · Cobalt + Prism' }
     )
 
     $sicoHead = (& git -C $sicoRoot rev-parse --short HEAD).Trim()
@@ -136,11 +141,17 @@ try {
     foreach ($f in $frames) {
         $d1 = Join-Path $work ($f.File + '.1.bgra')
         $d2 = Join-Path $work ($f.File + '.2.bgra')
-        $r1 = Invoke-Runner @('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--dump-frame', $d1, $wasm, '--', '--dump-tab', $f.Tab)
+        $desktop = $f.Tab.StartsWith('--dump-')
+        $expected = if ($desktop) { 'gallery-v2-desktop-dump-ok' } else { 'gallery-v2-dump-ok' }
+        $appArgs = if ($desktop) { $f.Tab } else { '--dump-tab'; $f.Tab }
+        $r1 = Invoke-Runner (@('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--dump-frame', $d1, $wasm, '--') + $appArgs)
         if ($r1.ExitCode -ne 0) { throw "dump1 failed for $($f.File): exit=$($r1.ExitCode) $($r1.Stderr)" }
-        $r2 = Invoke-Runner @('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--dump-frame', $d2, $wasm, '--', '--dump-tab', $f.Tab)
+        $r2 = Invoke-Runner (@('--json', '--grant-ui', '--theme', $f.Theme, '--fuel', '8000000000', '--dump-frame', $d2, $wasm, '--') + $appArgs)
         if ($r2.ExitCode -ne 0) { throw "dump2 failed for $($f.File): exit=$($r2.ExitCode) $($r2.Stderr)" }
 
+        if ($r1.Stdout -cne $expected -or $r2.Stdout -cne $expected) {
+            throw "UNEXPECTED_VIEW file=$($f.File) expected=$expected actual=$($r1.Stdout),$($r2.Stdout)"
+        }
         $h1 = (Get-FileHash -LiteralPath $d1 -Algorithm SHA256).Hash.ToLowerInvariant()
         $h2 = (Get-FileHash -LiteralPath $d2 -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($h1 -cne $h2) {
@@ -159,20 +170,20 @@ try {
         '',
         '本目录由 `tools/export-gallery-v2.ps1` 通过双进程无头 `--dump-frame` 生成，每张帧均校验两次独立进程 BGRA8 逐字节一致。',
         '',
-        '- **证据主机**：`' + $env:COMPUTERNAME + '`（Windows x64，`offline-96` 确定性离屏帧）',
-        '- **工具链**：编译器 `' + $CompilerToolchain + '` / runner `' + $RunnerToolchain + '`',
-        '- **sico HEAD**：`' + $sicoHead + '`',
+        ('- **证据主机**：`' + $env:COMPUTERNAME + '`（Windows x64，`offline-96` 确定性离屏帧）'),
+        ('- **工具链**：编译器 `' + $CompilerToolchain + '` / runner `' + $RunnerToolchain + '`'),
+        ('- **sico HEAD**：`' + $sicoHead + '`'),
         '- **二进制 SHA-256**：',
-        '  - `sico.exe`: `' + $sicoHash + '`',
-        '  - `sico-runner.exe`: `' + $runnerHash + '`',
-        '  - `apps/gallery-v2/gallery-v2.wasm`: `' + $wasmHash + '`',
-        '  - `apps/gallery-v2/gallery-v2.sapp`: `' + $sappHash + '`',
+        ('  - `sico.exe`: `' + $sicoHash + '`'),
+        ('  - `sico-runner.exe`: `' + $runnerHash + '`'),
+        ('  - `apps/gallery-v2/gallery-v2.wasm`: `' + $wasmHash + '`'),
+        ('  - `apps/gallery-v2/gallery-v2.sapp`: `' + $sappHash + '`'),
         '- **默认拒绝校验**：不传 `--grant-ui` 运行 `gallery-v2.wasm` 实测 `exit=121`。',
         '',
         '## 生成命令',
         '',
         '```powershell',
-        'powershell -NoProfile -ExecutionPolicy Bypass -File tools/export-gallery-v2.ps1',
+        'pwsh -NoProfile -File tools/export-gallery-v2.ps1',
         '```',
         '',
         '## 帧清单与哈希',
@@ -183,7 +194,7 @@ try {
         '',
         '## 目视审核',
         '',
-        '- 所有 9 张 PNG 经图像读取逐张核对（`Noto Sans SC` + 方案 1 配色，见交付报告）。'
+        '- 待人工审核。'
     )
     $readmePath = Join-Path $OutDir 'README.md'
     [System.IO.File]::WriteAllText($readmePath, ($readmeLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
